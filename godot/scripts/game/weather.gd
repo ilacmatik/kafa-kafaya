@@ -45,7 +45,7 @@ func _draw() -> void:
 	if m == null or m.world == null:
 		return
 	var wx: String = m.world.weather
-	var themed: bool = m.stadium == 1 and wx in ["rain", "snow"]
+	var themed := false
 	match wx:
 		"rain":
 			if not themed:

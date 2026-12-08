@@ -15,7 +15,7 @@ var bg: Texture2D
 func _ready():
 	p = SimPlayer.new(0, 0)
 	q = Rig.rest()
-	bg = R.tex('stadium_timsah_clean.jpg')
+	bg = R.tex('castle_day.jpg')
 func step(dt: float) -> void:
 	t += dt
 	var tt := fmod(t, 9.0)

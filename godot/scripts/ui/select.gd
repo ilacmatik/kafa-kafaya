@@ -325,7 +325,7 @@ func _chips() -> void:
 	var items := [
 		["lvl", "ZORLUK", Game.LEVELS[Game.level], [Color8(60, 160, 80), Color8(200, 140, 30), Color8(200, 60, 60)][Game.level]],
 		["dur", "SÜRE", "%d SN" % int(Game.duration), Color8(40, 70, 150)],
-		["stad", "STADYUM", Game.STADIUM_NAMES[Game.stadium], Color8(30, 120, 60) if Game.stadium == 1 else Color8(40, 60, 130)],
+		["stad", "STADYUM", Game.STADIUM_NAMES[Game.stadium], [Color8(150, 80, 40), Color8(30, 120, 60), Color8(40, 60, 130)][Game.stadium]],
 		["wx", "HAVA", Game.weather_name(Game.weather),
 			{"clear": Color8(200, 140, 30), "rain": Color8(50, 90, 160), "snow": Color8(120, 150, 190),
 			"wind": Color8(60, 140, 150), "random": Color8(110, 70, 160)}.get(Game.weather, Color8(60, 60, 90))],

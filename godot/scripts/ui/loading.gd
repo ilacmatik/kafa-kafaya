@@ -13,8 +13,8 @@ var finished := false
 
 func _ready() -> void:
 	super._ready()
-	var names := ["m2_bg.jpg", "sel_bg.jpg", "vs_bg.jpg", "vs_emblem.png", "stadium_night_clean.jpg",
-		"stadium_timsah_clean.jpg", "stadium_timsah_rain_clean.jpg", "stadium_timsah_snow_clean.jpg",
+	var names := ["m2_bg.jpg", "sel_bg.jpg", "vs_bg.jpg", "vs_emblem.png", "castle_dusk.jpg",
+		"castle_day.jpg", "castle_night.jpg", "crowd_mask_castle.png",
 		"crowd_atlas.png", "crowd_tint.png", "crowd_mask_night.png", "crowd_mask_timsah.png",
 		"goal_wood.png", "goal_wood_post.png", "logo.png"]
 	for c in K.CHARACTERS:

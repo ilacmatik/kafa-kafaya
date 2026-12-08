@@ -16,7 +16,7 @@ func _ready():
 	for n in 8:
 		ps.append(SimPlayer.new(0, 0))
 		qs.append(Rig.rest())
-	bg = R.tex('stadium_timsah_clean.jpg')
+	bg = R.tex('castle_day.jpg')
 func step(dt: float) -> void:
 	t += dt
 	var tt := fmod(t, 11.0)

@@ -6,12 +6,12 @@ var add_layer: Node2D   # toplamali (isik) katman
 var glows: Array = []   # [pos, r, col]
 
 const STADIUMS := [
-	{"bg": "stadium_night_clean.jpg", "boards": false, "crowd": "crowd_night.json",
-		"mask": "crowd_mask_night.png", "light": 0.82, "ref_y": 494.0,
-		"lamps": [Vector2(90, 80), Vector2(435, 194), Vector2(851, 194), Vector2(1180, 80)]},
-	{"bg": "stadium_timsah_clean.jpg", "boards": true, "wx": {"rain": "stadium_timsah_rain_clean.jpg",
-		"snow": "stadium_timsah_snow_clean.jpg"}, "crowd": "crowd_timsah.json",
-		"mask": "crowd_mask_timsah.png", "light": 0.95, "lamps": [], "ref_y": 562.0},
+	{"bg": "castle_dusk.jpg", "boards": "wood", "crowd": "crowd_castle.json", "mask": "crowd_mask_castle.png",
+		"light": 0.92, "ref_y": 556.0, "lamps": [Vector2(46, 352), Vector2(198, 368), Vector2(1044, 372), Vector2(1230, 352)], "lamp_col": Color8(255, 150, 60)},
+	{"bg": "castle_day.jpg", "boards": "wood", "crowd": "crowd_castle.json", "mask": "crowd_mask_castle.png",
+		"light": 1.0, "ref_y": 556.0, "lamps": [], "lamp_col": Color8(255, 150, 60)},
+	{"bg": "castle_night.jpg", "boards": "wood", "crowd": "crowd_castle.json", "mask": "crowd_mask_castle.png",
+		"light": 0.78, "ref_y": 556.0, "lamps": [Vector2(46, 352), Vector2(198, 368), Vector2(1044, 372), Vector2(1230, 352)], "lamp_col": Color8(255, 140, 50)},
 ]
 const ADS := [["ULUDAĞ GAZOZ", Color8(255, 214, 60)], ["MATLI", Color8(255, 120, 90)],
 	["TURKCELL", Color8(255, 205, 40)], ["ÖZDİLEK", Color8(255, 255, 255)],
@@ -103,11 +103,13 @@ func _draw() -> void:
 	var w: SimWorld = m.world
 	var t: float = m.t
 	var st: Dictionary = STADIUMS[m.stadium]
-	if st["boards"]:
+	if st["boards"] is String:
+		_draw_wood_boards(w)
+	elif st["boards"]:
 		_draw_boards(w)
 	var li := 0
 	for lp: Vector2 in st["lamps"]:
-		glow(lp, 95.0 + 8.0 * sin(t * 2.0 + li), Color8(110, 110, 120))
+		glow(lp, 70.0 + 10.0 * sin(t * 7.0 + li * 2.3) + 4.0 * sin(t * 13.0 + li), st.get("lamp_col", Color8(110, 110, 120)))
 		li += 1
 	_draw_goal_back(w)
 	# golgeler
@@ -133,6 +135,34 @@ func _shadow(x: float, y: float, wdt: float) -> void:
 	draw_set_transform(Vector2(x, K.GROUND + 3.0), 0.0, Vector2(1.0, 0.28))
 	draw_circle(Vector2.ZERO, rw / 2.0 + 2.0, Color(0, 0, 0, 0.42 * k))
 	draw_set_transform(Vector2.ZERO)
+
+
+## Kale duvarina asili ahsap reklam tabelalari (yazi reklamlar)
+func _draw_wood_boards(w: SimWorld) -> void:
+	var goal := w.phase == "goal"
+	var y := 474.0
+	var h := 34.0
+	var x0 := 236.0
+	var cell := (1024.0 - x0) / ADS.size()
+	for i in ADS.size():
+		var cx := x0 + cell * (i + 0.5)
+		var bw := cell - 16.0
+		var r := Rect2(cx - bw / 2.0, y, bw, h)
+		# zincir
+		for sx in [-1.0, 1.0]:
+			draw_line(Vector2(cx + sx * bw * 0.34, y - 10), Vector2(cx + sx * bw * 0.34, y + 2), Color8(40, 36, 40), 2.0)
+		draw_rect(r.grow(2.0), Color8(38, 22, 14))
+		draw_rect(r, Color8(132, 82, 44))
+		draw_rect(Rect2(r.position, Vector2(bw, h * 0.5)), Color8(150, 96, 52))
+		for k in [0.33, 0.66]:
+			draw_line(Vector2(r.position.x, y + h * k), Vector2(r.end.x, y + h * k), Color8(96, 58, 30), 1.0)
+		for px in [r.position.x + 5.0, r.end.x - 5.0]:
+			draw_circle(Vector2(px, y + 6), 2.0, Color8(70, 66, 70))
+			draw_circle(Vector2(px, y + h - 6), 2.0, Color8(70, 66, 70))
+		var lab: String = "GOOOL!" if goal else ADS[i][0]
+		var col: Color = Color8(255, 215, 90) if goal else Color8(250, 232, 190)
+		R.text(self, lab, 14, Vector2(cx + 1, y + h / 2.0 + 1), Color8(50, 28, 14), 0)
+		R.text(self, lab, 14, Vector2(cx, y + h / 2.0), col, 0)
 
 
 func _draw_boards(w: SimWorld) -> void:

@@ -4,7 +4,7 @@ extends Node
 const SAVE_PATH := "user://settings.json"
 const LEVELS := ["KOLAY", "NORMAL", "ZOR"]
 const DURATIONS := [60.0, 90.0, 120.0]
-const STADIUM_NAMES := ["GECE ARENASI", "TİMSAH ARENA"]
+const STADIUM_NAMES := ["ALACAKARANLIK KALESİ", "GÜNDÜZ KALESİ", "GECE KALESİ"]
 const WEATHERS := [["clear", "AÇIK HAVA"], ["rain", "YAĞMUR"], ["snow", "KAR"], ["wind", "RÜZGAR"], ["random", "RASTGELE"]]
 
 var chars := [0, 3]
@@ -26,9 +26,9 @@ var last_reward := {}       # son macin odulu (mac sonu ekrani gosterir)
 const CUP_STAGES := [   # ad, bot seviyesi, hava, stadyum
 	["ÇEYREK FİNAL 1", 0, "clear", 1],
 	["ÇEYREK FİNAL 2", 1, "rain", 0],
-	["YARI FİNAL", 1, "wind", 1],
-	["FİNAL ÖNCESİ", 2, "snow", 0],
-	["BÜYÜK FİNAL", 2, "clear", 1],
+	["YARI FİNAL", 1, "wind", 2],
+	["FİNAL ÖNCESİ", 2, "snow", 1],
+	["BÜYÜK FİNAL", 2, "clear", 2],
 ]
 var cup := {}               # {"char", "opps", "stage", "lost"}
 var cup_result = null       # null | true | false (son kupa macinin sonucu)

@@ -44,7 +44,7 @@ func _draw() -> void:
 	# skor tablosu
 	var board := Rect2(-230, 10, 460, 78)
 	R.panel(self, board.grow(4), Color(0.02, 0.03, 0.08, 0.6), 26)
-	R.panel(self, board, Color8(22, 30, 64), 22, GOLD, 3)
+	R.panel(self, board, Color8(44, 40, 46), 22, GOLD, 3)
 	draw_rect(Rect2(board.position + Vector2(14, 6), Vector2(board.size.x - 28, 10)), Color(1, 1, 1, 0.06))
 	if w.weather == "wind" and w.wind != 0.0:
 		var wp := Rect2(-70, 92, 140, 24)
@@ -65,7 +65,7 @@ func _draw() -> void:
 		tc = Color8(255, 90, 80) if sec <= 10 else Color.WHITE
 	var tw := 124.0 if not w.golden else 160.0
 	var timer := Rect2(-tw / 2.0, board.get_center().y - 23, tw, 46)
-	R.panel(self, timer, Color8(36, 52, 110), 14)
+	R.panel(self, timer, Color8(28, 25, 30), 14)
 	R.text(self, tt, 28 if not w.golden else 22, timer.get_center(), tc, 3)
 	R.text(self, str(w.score[0]), 54, Vector2(-118, board.get_center().y), Color.WHITE, 5)
 	R.text(self, str(w.score[1]), 54, Vector2(118, board.get_center().y), Color.WHITE, 5)
@@ -76,14 +76,14 @@ func _draw() -> void:
 		R.glow(self, Vector2(px, cy), 56.0, Color(P_COLORS[i].r, P_COLORS[i].g, P_COLORS[i].b, 0.35))
 		draw_circle(Vector2(px, cy), 42, DARK)
 		draw_circle(Vector2(px, cy), 39, P_COLORS[i])
-		draw_circle(Vector2(px, cy), 34, Color8(16, 24, 52))
+		draw_circle(Vector2(px, cy), 34, Color8(36, 32, 38))
 		draw_arc(Vector2(px, cy), 39, 0, TAU, 48, GOLD, 3.0, true)
 		# kafa dairenin ustunden hafifce tasar
 		R.draw_tex(self, R.portrait_pop(p.char, 192), R.pop_rect(Vector2(px, cy + 1.0), 35.0), i == 1)
 		var name: String = K.DISPLAY_NAMES[p.char]
 		var tag: String = m.hud_tag(i)
 		var plate := Rect2(px - 48 - 214, 12, 214, 32) if i == 0 else Rect2(px + 48, 12, 214, 32)
-		R.panel(self, plate, Color8(20, 28, 60), 12)
+		R.panel(self, plate, Color8(40, 36, 42), 12)
 		var cw := 62.0 if tag.length() > 3 else 50.0
 		var chip := Rect2(plate.position.x + 5, plate.get_center().y - 12, cw, 24) if i == 0 \
 			else Rect2(plate.end.x - 5 - cw, plate.get_center().y - 12, cw, 24)
