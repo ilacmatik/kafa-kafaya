@@ -473,6 +473,18 @@ func _draw_player(i: int, p: SimPlayer, w: SimWorld, t: float) -> void:
 			Anim.draw(self, rname, "run", Anim.air_frame(rname) / Anim.fps(rname, "run"), Vector2(p.x, p.y), hc, flip, modr, st, rrot + jtilt)
 		elif Anim.has(rname, an):
 			Anim.draw(self, rname, an, ps["an_t"] + i * 0.37, Vector2(p.x, p.y), hc, flip, modr, Vector2(sx, sy), rrot)
+		elif Anim.has(rname, "idle"):
+			# videolu kahramanda eksik hareket iskelete DUSMEZ (boy degisirdi): eldeki video karelerinden turetilir
+			var ft := Vector2(p.x, p.y)
+			var dirs := -1.0 if flip else 1.0
+			if an == "kick" and Anim.has(rname, "run"):
+				# sut: kosu videosunun one adim karesi + one egim
+				var uk: float = clampf(1.0 - p.kick_t / 0.24, 0.0, 1.0)
+				Anim.draw(self, rname, "run", 0.12, ft, hc, flip, modr, Vector2(sx, sy), rrot + dirs * (0.18 * sin(uk * PI)))
+			elif an == "hurt":
+				Anim.draw(self, rname, "idle", 0.0, ft, hc, flip, modr, Vector2(sx, sy), rrot + sin(m.t * 22.0) * 0.08 - dirs * 0.12)
+			else:
+				Anim.draw(self, rname, "idle", ps["an_t"] + i * 0.37, ft, hc, flip, modr, Vector2(sx, sy), rrot)
 		else:
 			Rig.draw(self, p.char, ps["rig"], Vector2(p.x, p.y - bob * 0.3), Rig.fit_h(Rig.rig_of(p.char), hc), flip, modr, Vector2(sx, sy), rrot)
 	else:
