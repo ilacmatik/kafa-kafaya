@@ -117,7 +117,8 @@ func legs() -> Vector3:
 
 
 func foot() -> Vector3:
-	return Vector3(x + face * 38.0 * stats["scale"] * K.SIZE, y - 32.0 * K.SIZE, 44.0 * K.SIZE)
+	# sut alani: Head Ball gibi comert (ayagin onu + diz hizasina kadar)
+	return Vector3(x + face * 42.0 * stats["scale"] * K.SIZE, y - 34.0 * K.SIZE, 54.0 * K.SIZE)
 
 
 func disabled() -> bool:

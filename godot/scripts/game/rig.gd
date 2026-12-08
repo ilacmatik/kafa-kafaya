@@ -117,11 +117,16 @@ static func pose_named(name: String, t: float) -> Dictionary:
 	return q
 
 
+## Boyun gomme: kafa yakanin icine oturur (govde boynun altini ortur, boyun uzun gorunmez)
+static func neck_sink(d: Dictionary) -> float:
+	return float(d["size"]["head"].y) * float(d["head_s"]) * float(d.get("neck_sink", 0.11))
+
+
 ## Carpisma kafasinin merkezi zeminden hc yukseklikteyse cizim boyu ne olmali (gorsel kafa = fizik kafa).
 static func fit_h(rig: String, hc: float) -> float:
 	var d := def(rig)
 	var pv: Vector2 = d["pivot"]["head"]
-	var hc_rig: float = float(d["leg_len"]) - d["joint"]["head"].y + (pv.y - d["head_c"].y) * float(d["head_s"])
+	var hc_rig: float = float(d["leg_len"]) - d["joint"]["head"].y - neck_sink(d) + (pv.y - d["head_c"].y) * float(d["head_s"])
 	return hc * float(d["height"]) / hc_rig
 
 
@@ -286,7 +291,7 @@ static func draw(ci: CanvasItem, char, q: Dictionary, feet: Vector2, h: float, f
 	var torso := hip * Transform2D(q["torso"], Vector2.ZERO)
 	var skirt := hip * Transform2D(q["torso"] * 0.4, jn.get("skirt", Vector2.ZERO))
 	var hs: float = d["head_s"]
-	var head := torso * Transform2D(q["head"], Vector2(hs, hs), 0.0, jn["head"])
+	var head := torso * Transform2D(q["head"], Vector2(hs, hs), 0.0, jn["head"] + Vector2(0.0, neck_sink(d)))
 	var sh_f := torso * Transform2D(q["au_f"], jn["shoulder_f"])
 	var el_f := sh_f * Transform2D(q["al_f"], jn["elbow_f"])
 	var sh_b := torso * Transform2D(q["au_b"], jn["shoulder_b"])
@@ -324,8 +329,8 @@ static func draw(ci: CanvasItem, char, q: Dictionary, feet: Vector2, h: float, f
 	order.append_array([["arm_up_b", sh_b, dark], ["arm_lo_b", el_b, dark],
 		["thigh_b", hp_b, dark], ["boot_b", kn_b, dark],
 		["thigh_f", hp_f, mod], ["boot_f", kn_f, mod],
-		["torso", torso, mod], ["skirt", skirt, mod],
 		[head_part, head, mod],
+		["torso", torso, mod], ["skirt", skirt, mod],
 		["arm_up_f", sh_f, mod], ["arm_lo_f", el_f, mod]])
 	order.append_array(front)
 	var cos: Dictionary = cosmetics.get(char, {})
@@ -346,5 +351,12 @@ static func draw(ci: CanvasItem, char, q: Dictionary, feet: Vector2, h: float, f
 		elif it[0].begins_with("boot"):
 			m = m * Transform2D(0.0, Vector2(float(d.get("boot_w", 1.0)), 1.0), 0.0, Vector2.ZERO)
 		ci.draw_set_transform_matrix(m)
-		ci.draw_texture(tx, -pv[it[0]], it[2])
+		if it[0] == "torso":
+			# govdenin ustundeki boyun cikintisi kesilir: boyun kafa parcasindan gelir, yakanin altina girer
+			var y0: float = maxf(0.0, pv["torso"].y + jn["head"].y - float(d["size"]["head"].y) * 0.03)
+			var tsz := Vector2(tx.get_width(), tx.get_height())
+			ci.draw_texture_rect_region(tx, Rect2(Vector2(-pv["torso"].x, y0 - pv["torso"].y), Vector2(tsz.x, tsz.y - y0)),
+				Rect2(0, y0, tsz.x, tsz.y - y0), it[2])
+		else:
+			ci.draw_texture(tx, -pv[it[0]], it[2])
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)

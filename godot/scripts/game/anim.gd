@@ -3,7 +3,8 @@
 class_name Anim
 extends RefCounted
 
-const HEAD_FRAC := 0.27   # idle karesinde kafa merkezi: tepeden boyun bu orani (kahraman basina hero.json ile degisir)
+const HEAD_FRAC := 0.27
+const POSE_BODY := 1.07   # idle karesinde kafa merkezi: tepeden boyun bu orani (kahraman basina hero.json ile degisir)
 
 static var _meta := {}
 static var _tex := {}
@@ -47,7 +48,17 @@ static func world_k(rig: String, name: String, hc: float) -> float:
 	var idle = _m(rig, "idle")
 	if m == null or idle == null:
 		return 1.0
-	return hc / _idle_hc_px(idle) * float(m["scale"]) / float(idle["scale"])
+	var k: float = hc / _idle_hc_px(idle)
+	if m == idle:
+		return k
+	if m.has("face_a") and idle.has("face_a"):
+		# ayni yuz boyu = ayni karakter boyu (ziplarken/kosarken kuculmez)
+		k *= sqrt(float(idle["face_a"]) / float(m["face_a"]))
+	else:
+		k *= float(idle["scale"]) / float(m["scale"])
+	if m.get("poses", false):
+		k *= POSE_BODY   # poz resimlerinde govde kafaya gore biraz kisa cizilmis: heybet korunur
+	return k
 
 
 ## idle karesinde ayak tabani ile yuz merkezi arasi (piksel): gorsel kafa = fizik kafa

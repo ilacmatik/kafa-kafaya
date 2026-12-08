@@ -398,7 +398,7 @@ func _physics_process(dt: float) -> void:
 		var a0 := bot0.think(world, dt)
 		world.apply_input(0, a0[0], a0[1], a0[2], a0[3], a0[4], null, bot0.shoulder, false, dt)
 	else:
-		world.apply_input(me, h["l"], h["r"], h["j"], press["k"], press["s"], h["k"], press["o"], h["d"], dt)
+		world.apply_input(me, h["l"], h["r"], h["j"], press["k"], press["s"], null, press["o"], h["d"], dt)
 	for k in press:
 		press[k] = false
 	var a := bot.think(world, dt)
@@ -421,14 +421,14 @@ func _net_physics(dt: float) -> void:
 	if t < lob_until:
 		h["d"] = true
 	if mode == "host":
-		world.apply_input(0, h["l"], h["r"], h["j"], press["k"], press["s"], h["k"], press["o"], h["d"], dt)
+		world.apply_input(0, h["l"], h["r"], h["j"], press["k"], press["s"], null, press["o"], h["d"], dt)
 		# istemci girdisi: basmalar sayacla gelir (kayip pakette basma kaybolmasin)
 		var kp: bool = int(rin[5]) > rcnt[0]
 		var sp: bool = int(rin[6]) > rcnt[1]
 		var op: bool = int(rin[7]) > rcnt[2]
 		var fp: bool = int(rin[8]) > rcnt[3]
 		rcnt = [int(rin[5]), int(rin[6]), int(rin[7]), int(rin[8])]
-		world.apply_input(1, rin[0], rin[1], rin[2], kp or fp, sp, rin[3], op, rin[4] or fp, dt)
+		world.apply_input(1, rin[0], rin[1], rin[2], kp or fp, sp, null, op, rin[4] or fp, dt)
 		world.step(dt)
 		var ev := world.take_events()
 		_process_events(ev)
