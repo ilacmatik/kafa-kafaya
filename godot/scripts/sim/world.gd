@@ -552,8 +552,10 @@ func _step_players(dt: float) -> void:
 		b.x += s * over * ma / (ma + mb)
 		a.x = clampf(a.x, 28.0, K.W - 28.0)
 		b.x = clampf(b.x, 28.0, K.W - 28.0)
-		if (a.vx - b.vx) * s > 180.0 and a.shoulder_t <= 0.0 and b.shoulder_t <= 0.0:
-			var e := 0.5
+		var rel: float = (a.vx - b.vx) * s
+		if rel > 0.0 and a.shoulder_t <= 0.0 and b.shoulder_t <= 0.0:
+			# itisme: yavas temasta sekme yok (titreme olmaz), kutleler birlikte kayar; sert carpismada hafif sekme
+			var e := 0.0 if rel < 520.0 else 0.35
 			var va := (ma * a.vx + mb * b.vx + mb * e * (b.vx - a.vx)) / (ma + mb)
 			var vb := (ma * a.vx + mb * b.vx + ma * e * (a.vx - b.vx)) / (ma + mb)
 			a.vx = va

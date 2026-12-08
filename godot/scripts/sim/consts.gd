@@ -6,13 +6,13 @@ extends RefCounted
 const W := 1280.0
 const H := 720.0
 const GROUND := 652.0
-const GOAL_D := 102.0          # kale cizgisi (on direk ic yuzu) x konumu
-const GOAL_H := 320.0          # kale agzi yuksekligi (oyuncu ~150: ziplayan kafanin ustunden top gecer)
+const GOAL_D := 95.0          # kale cizgisi (on direk ic yuzu) x konumu
+const GOAL_H := 305.0          # kale agzi yuksekligi (ziplayan kafanin ustunden top gecer)
 const ROOF_T := 30.0           # ust direk kalinligi (inceltilmis ahsap kiris)
 const POST_X := 23.0           # on direk dis yuzu: kale cizgisinden sahaya dogru
 const GOAL_TOP := GROUND - GOAL_H
 
-const BALL_R := 20.0
+const BALL_R := 22.0
 const BALL_G := 1250.0
 const PLAYER_G := 1750.0
 const BALL_MAX := 1700.0

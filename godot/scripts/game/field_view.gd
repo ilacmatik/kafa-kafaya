@@ -383,7 +383,7 @@ func _anim_state(p: SimPlayer, w: SimWorld, i: int) -> String:
 		return "celeb"
 	if not p.on_ground:
 		return "jump"
-	if absf(p.vx) > 40.0 and p.frozen <= 0.0:
+	if (absf(p.vx) > 40.0 or p.move != 0) and p.frozen <= 0.0:
 		return "run"
 	return "idle"
 
@@ -400,8 +400,9 @@ func _draw_player(i: int, p: SimPlayer, w: SimWorld, t: float) -> void:
 	var h: float = K.BASE_H * p.stats["scale"]
 	var flip := p.face < 0
 	# geriye kosarken arkasi donuk "ay yuruyusu" olmasin: kostugu yone baksin (sut/kafa aninda yine rakibe doner)
-	if p.on_ground and absf(p.vx) > 40.0 and p.kick_t <= 0.0 and p.slide_t <= 0.0 and p.shoulder_t <= 0.0 and p.frozen <= 0.0:
-		flip = p.vx < 0.0
+	# yon: oyuncunun bastigi yon (itisirken hiz isaret degistirse bile karakter titreyip donmez)
+	if p.on_ground and p.move != 0 and absf(p.vx) > 60.0 and signf(p.vx) == signf(p.move) and p.kick_t <= 0.0 and p.slide_t <= 0.0 and p.shoulder_t <= 0.0 and p.frozen <= 0.0:
+		flip = p.move < 0
 	var tilt := 0.0
 	var bob := 0.0
 	var ps: Dictionary = m.pstate[i]
@@ -455,7 +456,7 @@ func _draw_player(i: int, p: SimPlayer, w: SimWorld, t: float) -> void:
 		if an == "run":
 			var gs := Anim.ground_speed(rname, an, hc)
 			if gs > 0.0:
-				rate = clampf(absf(p.vx) / gs, 0.5, 2.2)
+				rate = clampf(maxf(absf(p.vx), 140.0 if p.move != 0 else 0.0) / gs, 0.5, 2.2)
 		ps["an_t"] = float(ps.get("an_t", 0.0)) + last_dt * rate
 		# inis: yere degdikten sonra kisa bir comelme pozu
 		var was_air: bool = ps.get("air", false)
