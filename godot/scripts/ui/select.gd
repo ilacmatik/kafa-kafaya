@@ -2,7 +2,7 @@
 ## Secilen karakter one cikar; maç ayarlari (zorluk, sure, stadyum, hava) ortada.
 extends UIScreen
 
-const PODIUMS := [115.0, 265.0, 415.0, 565.0, 715.0, 865.0, 1015.0, 1165.0]
+const PODIUMS := [90.0, 246.0, 405.0, 561.0, 719.0, 876.0, 1033.0, 1190.0]
 const STAT_LABELS := ["HIZ", "ZIPLAMA", "ŞUT"]
 const STAT_ICONS := ["st_speed.png", "st_jump.png", "st_shot.png"]
 
@@ -367,7 +367,7 @@ func _heroes() -> void:
 		var bob := sin(t * 3.0 + i) * 2.0 if (sel0 or sel1) else 0.0
 		if step == 1 and sel0 and not sel1:
 			bob = absf(sin(t * 8.0 + i)) * 6.0   # hazir: hoplar
-		var foot := 602.0 + 14.0 * f
+		var foot := 606.0 + 4.0 * f
 		var al := 0.55 + 0.45 * f
 		# rakip sagda: ona bakacak sekilde aynala
 		Rig.draw(self, i, Rig.pose_named("idle", t + i * 0.7), Vector2(cx, foot - bob), hh, sel1 and not sel0, Color(al, al, al + 0.04, 1.0))
