@@ -5,7 +5,7 @@ const BIG := ["bot", "online", "cup"]
 const SMALL := ["settings", "exit"]
 const INFO := {
 	"bot": ["BİLGİSAYARA KARŞI", "Bilgisayara karşı tek maç oyna. Zorluğu sen seç.", "bot"],
-	"online": ["ARKADAŞINLA", "Aynı Wi-Fi'de ya da hotspot ile arkadaşına karşı oyna.", "host"],
+	"online": ["ARKADAŞINLA", "Aynı Wi-Fi'de ya da hotspot ile arkadaşına karşı oyna.", "2p"],
 	"cup": ["KUPA YOLU", "5 maçlık kupa yolunu tamamla, kupayı kaldır.", "cup"],
 	"keys": ["KONTROLLER", "Tuşlar, özel hareketler ve süper güçler.", "keys"],
 	"settings": ["AYARLAR", "Ses, titreşim, kare hızı, kontroller ve istatistikler.", "keys"],

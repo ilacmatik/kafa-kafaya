@@ -42,10 +42,19 @@ func _draw() -> void:
 	var w: SimWorld = m.world
 	var t: float = m.t
 	# skor tablosu
-	var board := Rect2(-230, 10, 460, 78)
-	R.panel(self, board.grow(4), Color(0.02, 0.03, 0.08, 0.6), 26)
-	R.panel(self, board, Color8(44, 40, 46), 22, GOLD, 3)
-	draw_rect(Rect2(board.position + Vector2(14, 6), Vector2(board.size.x - 28, 10)), Color(1, 1, 1, 0.06))
+	# tas skor plaketi (sb_plaque.png 1400x398: uclarda portre halkalari, orta kisim esner)
+	var PH := 118.0
+	var PW := 682.0
+	var board := Rect2(-230, PH / 2.0 - 39.0, 460, 78)
+	var pl := R.tex("sb_plaque.png")
+	if pl:
+		var f := PH / pl.get_height()
+		var cap := 352.0
+		var cw := cap * f
+		var x0 := -PW / 2.0
+		draw_texture_rect_region(pl, Rect2(x0, 0, cw, PH), Rect2(0, 0, cap, pl.get_height()))
+		draw_texture_rect_region(pl, Rect2(-x0 - cw, 0, cw, PH), Rect2(pl.get_width() - cap, 0, cap, pl.get_height()))
+		draw_texture_rect_region(pl, Rect2(x0 + cw, 0, PW - 2.0 * cw, PH), Rect2(cap, 0, pl.get_width() - 2.0 * cap, pl.get_height()))
 	if w.weather == "wind" and w.wind != 0.0:
 		var wp := Rect2(-70, 92, 140, 24)
 		R.panel(self, wp, Color8(40, 70, 120), 11, Color(1, 1, 1, 0.6), 2)
@@ -65,24 +74,20 @@ func _draw() -> void:
 		tc = Color8(255, 90, 80) if sec <= 10 else Color.WHITE
 	var tw := 124.0 if not w.golden else 160.0
 	var timer := Rect2(-tw / 2.0, board.get_center().y - 23, tw, 46)
-	R.panel(self, timer, Color8(28, 25, 30), 14)
+	R.panel(self, timer, Color(0.05, 0.04, 0.06, 0.55), 14)
 	R.text(self, tt, 28 if not w.golden else 22, timer.get_center(), tc, 3)
 	R.text(self, str(w.score[0]), 54, Vector2(-118, board.get_center().y), Color.WHITE, 5)
 	R.text(self, str(w.score[1]), 54, Vector2(118, board.get_center().y), Color.WHITE, 5)
 	for i in 2:
 		var p: SimPlayer = w.players[i]
-		var px := board.position.x - 50.0 if i == 0 else board.end.x + 50.0
+		var px := -PW / 2.0 + 61.0 if i == 0 else PW / 2.0 - 61.0
 		var cy := board.get_center().y
-		R.glow(self, Vector2(px, cy), 56.0, Color(P_COLORS[i].r, P_COLORS[i].g, P_COLORS[i].b, 0.35))
-		draw_circle(Vector2(px, cy), 42, DARK)
-		draw_circle(Vector2(px, cy), 39, P_COLORS[i])
-		draw_circle(Vector2(px, cy), 34, Color8(36, 32, 38))
-		draw_arc(Vector2(px, cy), 39, 0, TAU, 48, GOLD, 3.0, true)
+		draw_circle(Vector2(px, cy), 33, Color(P_COLORS[i].r, P_COLORS[i].g, P_COLORS[i].b, 0.45))
 		# kafa dairenin ustunden hafifce tasar
-		R.draw_tex(self, R.portrait_pop(p.char, 192), R.pop_rect(Vector2(px, cy + 1.0), 35.0), i == 1)
+		R.draw_tex(self, R.portrait_pop(p.char, 192), R.pop_rect(Vector2(px, cy + 1.0), 32.0), i == 1)
 		var name: String = K.DISPLAY_NAMES[p.char]
 		var tag: String = m.hud_tag(i)
-		var plate := Rect2(px - 48 - 214, 12, 214, 32) if i == 0 else Rect2(px + 48, 12, 214, 32)
+		var plate := Rect2(-PW / 2.0 - 4 - 214, 14, 214, 32) if i == 0 else Rect2(PW / 2.0 + 4, 14, 214, 32)
 		R.panel(self, plate, Color8(40, 36, 42), 12)
 		var cw := 62.0 if tag.length() > 3 else 50.0
 		var chip := Rect2(plate.position.x + 5, plate.get_center().y - 12, cw, 24) if i == 0 \
@@ -95,7 +100,7 @@ func _draw() -> void:
 			R.text(self, name, 19, Vector2(chip.position.x - 10, plate.get_center().y), Color.WHITE, 2, HORIZONTAL_ALIGNMENT_RIGHT)
 		var pw: String = p.stats["power"]
 		var col: Color = K.POWERS[pw][1]
-		var bar := Rect2(px - 52 - 176, 50, 176, 20) if i == 0 else Rect2(px + 52, 50, 176, 20)
+		var bar := Rect2(-PW / 2.0 - 8 - 176, 52, 176, 20) if i == 0 else Rect2(PW / 2.0 + 8, 52, 176, 20)
 		var full := p.meter >= 100.0 or p.armed > 0.0
 		_seg_meter(bar, p.meter / 100.0, col, i == 1, full and int(t * 6) % 2 == 0)
 		var ic := R.tex("pw_%s.png" % pw)
