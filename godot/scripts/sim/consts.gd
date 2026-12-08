@@ -13,6 +13,7 @@ const POST_X := 23.0           # on direk dis yuzu: kale cizgisinden sahaya dogr
 const GOAL_TOP := GROUND - GOAL_H
 
 const BALL_R := 22.0
+const BALL_TIME := 0.84       # top zamani: tum top hareketi %16 yavas (ayni yay, daha cok tepki suresi)
 const BALL_G := 1250.0
 const PLAYER_G := 1750.0
 const BALL_MAX := 1700.0
@@ -37,8 +38,8 @@ const JUMP_K := 0.88
 # head: carpisma kafasi carpani -> gorsel kafayla ayni olsun diye rig'den olculdu (tools: head fit)
 const CHARACTERS := [
 	{"name": "ALEV",   "rig": "flame_knight",   "speed": 335.0, "jump": 690.0, "kick": 1.12, "scale": 1.00, "head": 0.975, "power": "fire",   "mass": 1.0},
-	{"name": "BUZ",    "rig": "frost_knight",   "speed": 320.0, "jump": 700.0, "kick": 1.09, "scale": 1.02, "head": 0.922, "power": "ice",    "mass": 1.1},
-	{"name": "KAYA",   "rig": "stone_guardian", "speed": 295.0, "jump": 680.0, "kick": 1.26, "scale": 1.08, "head": 0.805, "power": "quake",  "mass": 1.5},
+	{"name": "BUZ",    "rig": "frost_knight",   "speed": 320.0, "jump": 700.0, "kick": 1.05, "scale": 1.02, "head": 0.922, "power": "ice",    "mass": 1.1},
+	{"name": "KAYA",   "rig": "stone_guardian", "speed": 305.0, "jump": 680.0, "kick": 1.26, "scale": 1.08, "head": 0.805, "power": "quake",  "mass": 1.5},
 	{"name": "KILIÇ",  "rig": "blade_master",   "speed": 345.0, "jump": 690.0, "kick": 1.18, "scale": 1.00, "head": 0.916, "power": "fire",   "mass": 0.95},
 	{"name": "EJDER",  "rig": "storm_shaman",   "speed": 315.0, "jump": 705.0, "kick": 1.00, "scale": 1.03, "head": 0.946, "power": "bolt",   "mass": 0.95},
 	{"name": "RUH",    "rig": "spirit_shaman",  "speed": 312.0, "jump": 700.0, "kick": 0.96, "scale": 1.00, "head": 0.994, "power": "glove",  "mass": 0.95},

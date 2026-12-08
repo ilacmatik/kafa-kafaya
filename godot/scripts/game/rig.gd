@@ -17,7 +17,7 @@ static func def(rig: String) -> Dictionary:
 		var o := {"pivot": {}, "joint": {}, "extras": d["extras"], "leg_len": float(d["leg_len"]),
 			"height": float(d["height"]), "back_rot": float(d.get("back_rot", -0.55)), "back_scale": float(d.get("back_scale", 1.0)),
 			"thigh_w": float(d.get("thigh_w", 1.0)), "boot_w": float(d.get("boot_w", 1.0)), "size": {},
-			"head_s": float(d.get("head_s", 1.0)), "head_c": Vector2(d["head_c"][0], d["head_c"][1])}
+			"head_s": float(d.get("head_s", 1.0)), "neck_sink": float(d.get("neck_sink", 0.11)), "head_c": Vector2(d["head_c"][0], d["head_c"][1])}
 		for k in d["pivot"]:
 			o["pivot"][k] = Vector2(d["pivot"][k][0], d["pivot"][k][1])
 			o["size"][k] = Vector2(d["size"][k][0], d["size"][k][1])

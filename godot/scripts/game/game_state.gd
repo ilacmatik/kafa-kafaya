@@ -3,14 +3,14 @@ extends Node
 
 const SAVE_PATH := "user://settings.json"
 const LEVELS := ["KOLAY", "NORMAL", "ZOR"]
-const DURATIONS := [60.0, 90.0, 120.0]
+const DURATIONS := [40.0, 60.0, 90.0]
 const STADIUM_NAMES := ["ALACAKARANLIK KALESİ", "GÜNDÜZ KALESİ", "GECE KALESİ"]
 const WEATHERS := [["clear", "AÇIK HAVA"], ["rain", "YAĞMUR"], ["snow", "KAR"], ["wind", "RÜZGAR"], ["random", "RASTGELE"]]
 
 var chars := [0, 3]
 var mode := "bot"
 var level := 1
-var duration := 90.0
+var duration := 40.0
 var weather := "clear"      # secilen (random olabilir)
 var weather_now := "clear"  # macta kullanilan
 var stadium := 0
@@ -88,8 +88,8 @@ func load_settings() -> void:
 		return
 	level = clampi(int(d.get("level", level)), 0, 2)
 	duration = float(d.get("duration", duration))
-	if not duration in DURATIONS:
-		duration = 90.0
+	if not duration in DURATIONS or int(d.get("sv", 1)) < 2:
+		duration = 40.0   # yeni varsayilan: kisa, tempolu maclar
 	stadium = clampi(int(d.get("stadium", stadium)), 0, STADIUM_NAMES.size() - 1)
 	weather = str(d.get("weather", weather))
 	var ok := false
@@ -111,7 +111,7 @@ func save_settings() -> void:
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify({"level": level, "duration": duration, "stadium": stadium,
-			"weather": weather, "chars": chars, "opt": opt}))
+			"weather": weather, "chars": chars, "opt": opt, "sv": 2}))
 
 
 func apply_opts() -> void:
@@ -212,4 +212,4 @@ func m_stadium() -> int:
 
 
 func m_duration() -> float:
-	return 90.0 if mode == "cup" else duration
+	return 60.0 if mode == "cup" else duration

@@ -251,9 +251,9 @@ func _circle_vs_ball(cx: float, cy: float, r: float, pvx: float, pvy: float, e: 
 		b.vx -= (1.0 + e) * vn * nx
 		b.vy -= (1.0 + e) * vn * ny
 	var vn2 := (b.vx - pvx) * nx + (b.vy - pvy) * ny
-	if vn2 < 140.0:
-		b.vx += nx * (140.0 - vn2)
-		b.vy += ny * (140.0 - vn2)
+	if vn2 < 45.0:
+		b.vx += nx * (45.0 - vn2)
+		b.vy += ny * (45.0 - vn2)
 	return true
 
 
@@ -501,7 +501,7 @@ func step(dt: float) -> void:
 	# topu ~180 Hz'de alt adimla (hizli toplar duvardan gecmesin)
 	var sub := maxi(1, ceili(dt * 180.0 - 0.001))
 	for _k in sub:
-		_step_ball(dt / sub)
+		_step_ball(dt * K.BALL_TIME / sub)
 	_step_powerup(dt)
 
 
@@ -813,25 +813,25 @@ func _step_ball(dt: float) -> void:
 				_flick(p)
 				continue
 		var hd: Vector3 = p.head()
-		if _circle_vs_ball(hd.x, hd.y, hd.z, p.vx, p.vy, 0.75):
+		if _circle_vs_ball(hd.x, hd.y, hd.z, p.vx, p.vy, 0.42):
 			touched = true
 			last_kind = "head"
 			b.spin *= 0.3
 			if p.vy < -50.0:
 				b.vy += p.vy * 0.35
 			if p.move != 0:
-				b.vx += p.move * 260.0
+				b.vx += p.move * 170.0
 				b.vx = clampf(b.vx, -1100.0, 1100.0)
 			if absf(b.vx) + absf(b.vy) > 450.0:
 				events.append("head")
 				if p.touch_cd <= 0.0:
 					stats["heads"][p.idx] += 1
 		var bd: Vector3 = p.body()
-		if _circle_vs_ball(bd.x, bd.y, bd.z, p.vx, p.vy, 0.45):
+		if _circle_vs_ball(bd.x, bd.y, bd.z, p.vx, p.vy, 0.18):
 			touched = true
 		if p.on_ground or p.y > b.y + 4.0:
 			var lg: Vector3 = p.legs()
-			if _circle_vs_ball(lg.x, lg.y, lg.z, p.vx, p.vy, 0.4):
+			if _circle_vs_ball(lg.x, lg.y, lg.z, p.vx, p.vy, 0.15):
 				touched = true
 		if touched:
 			if last_touch != p.idx:

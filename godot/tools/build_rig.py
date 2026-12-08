@@ -17,23 +17,23 @@ HEROES = {
     "flame_knight": dict(head_s=1.11, src="parts_alev", head=0, torso=1, skirt=6, cape=2, back=3,
         ua=(4, 5), fa=(7, 8), thigh=(9, 10), shin=(11, 12), face="face_alev", thigh_w=1.45),
     "stone_guardian": dict(head_s=1.3, src="parts_kaya", head=0, torso=4, skirt=11, cape=10, back=12,
-        ua=(1, 3), fa=(7, 8), thigh=(15, 15), shin=(14, 14), face="face_kaya", thigh_w=1.15, boot_w=1.15, back_rot=0.0, back_scale=0.8),
+        ua=(1, 3), fa=(7, 8), thigh=(15, 15), shin=(14, 14), face="face_kaya", neck_sink=0.0, thigh_w=1.15, boot_w=1.15, back_rot=0.0, back_scale=0.8),
     "blade_master": dict(head_s=1.28, src="parts_kilic", head=0, torso=1, skirt=2, back=3,
         ua=(5, 6), fa=(7, 8), thigh=(9, 9), shin=(10, 10), face="face_kilic",
         extras=[("tail", 4, "head", (0.12, 0.42), 0.3, "back")]),
     "frost_knight": dict(head_s=1.3, src="parts_buz", head=0, torso=1, skirt=2, cape=7, back=3,
         ua=(4, 6), fa=(5, 8), thigh=(9, 11), shin=(10, 12), face="face_buz"),
     "storm_shaman": dict(src="parts_ejder", head=0, torso=1, skirt=9, cape=8, back=2,
-        ua=(4, 4), fa=(7, 3), leg=(10, 11), face="face_ejder", neck=0.74,
+        ua=(4, 4), fa=(7, 7), leg=(10, 10), face="face_ejder", neck=0.74, leg_split=0.5,
         extras=[("pad", 6, "ua_f", (0.5, 0.15), 0.0, "front"), ("bolt", 5, "back", (0.5, 0.05), 0.0, "fx")]),
     "spirit_shaman": dict(src="parts_ruh", head=0, torso=4, skirt=9, back=2,
         arm=(6, 5), thigh=(10, 10), legsplit=(8, 11), face="face_ruh", thigh_w=1.15,
         extras=[("braid", 1, "head", (0.25, 0.55), 0.15, "back"), ("orb", 3, "fa_f", (0.5, 1.0), 0.0, "fx")]),
     "shadow_ninja": dict(head_s=1.08, src="parts_golge", head=0, torso=1, skirt=2, back=9,
-        ua=("parts_golge_arms", 4, 6), fa=("parts_golge_arms", 5, 5), thigh=(13, 13), shin=(14, 14), face="face_golge", face_happy="face_golge_happy", arm_s=0.72,
+        ua=("parts_golge_arms", 4, 6), fa=("parts_golge_arms", 5, 5), thigh=(13, 13), shin=(14, 14), face="face_golge", face_happy="face_golge_happy", arm_s=0.72, shoulder_y=0.34, neck_sink=0.17,
         extras=[("scarf", 3, "torso", (0.6, 0.08), 0.2, "back"), ("dagger2", 10, "torso", (0.6, 0.45), -0.5, "back")]),
     "forest_archer": dict(src="parts_okcu", head=0, torso=2, skirt=5, cape=4, back=10,
-        arm=(1, 3), leg=(7, 9), face="face_okcu",
+        arm=(1, 3), arm_gap=True, leg=(7, 9), leg_split=0.6, face="face_okcu",
         extras=[("quiver", 11, "torso", (0.65, 0.35), 0.35, "back")]),
 }
 
@@ -98,11 +98,16 @@ def limb(im, rule, foot=False):
     return im, top, bot
 
 
-def split(im, frac=0.5, over=0.08):
-    """Dik duran tam uzvu ikiye bol (biraz ust uste binsin)."""
+def split(im, frac=0.5, over=0.08, gap=False):
+    """Dik duran tam uzvu ikiye bol (biraz ust uste binsin). gap: ortadaki bos satirdan bol (ayri cizilmis parca)."""
     w, h = im.size
     cut = int(h * frac)
     o = int(h * over)
+    if gap:
+        a = alpha_mask(im)
+        empty = [y for y in range(int(h * 0.25), int(h * 0.75)) if a[y].sum() == 0]
+        if empty:
+            cut, o = (empty[0] + empty[-1]) // 2, 0
     return im.crop((0, 0, w, min(h, cut + o))), im.crop((0, max(0, cut - o), w, h))
 
 
@@ -139,10 +144,11 @@ def main(name):
             collar = y
             break
     rig["joint"]["head"] = [neck_x - ox, collar + cfg.get("collar_dy", 0.0) * th - oy]
-    rows = np.nonzero(tm[int(th * 0.2)])[0]
+    shy = cfg.get("shoulder_y", 0.2)
+    rows = np.nonzero(tm[int(th * shy)])[0]
     l, r = (rows.min(), rows.max()) if len(rows) else (0, tw)
-    rig["joint"]["shoulder_f"] = [l + (r - l) * 0.2 - ox, th * 0.2 - oy]
-    rig["joint"]["shoulder_b"] = [l + (r - l) * 0.78 - ox, th * 0.2 - oy]
+    rig["joint"]["shoulder_f"] = [l + (r - l) * 0.2 - ox, th * shy - oy]
+    rig["joint"]["shoulder_b"] = [l + (r - l) * 0.78 - ox, th * shy - oy]
     rig["joint"]["cape"] = [neck_x - ox + tw * 0.08, th * 0.1 - oy]
     rig["joint"]["back"] = [tw * 0.1, -th * 0.5]
     # bas
@@ -167,7 +173,7 @@ def main(name):
     for k, side in ((0, "f"), (1, "b")):
         if "arm" in cfg:
             full = orient(load(src, cfg["arm"][k]), "wide")
-            up, lo = split(full, 0.48)
+            up, lo = split(full, cfg.get("arm_split", 0.48), gap=cfg.get("arm_gap", False))
             up_im, up_t, up_b = limb_from(up, "wide")
             lo_im, lo_t, lo_b = limb_from(lo, "narrow", already=True)
         else:
@@ -185,7 +191,7 @@ def main(name):
     for k, side in ((0, "f"), (1, "b")):
         if "leg" in cfg:
             full = foot_right(orient(load(src, cfg["leg"][k]), "wide"))
-            th_im, sh_im = split(full, 0.45)
+            th_im, sh_im = split(full, cfg.get("leg_split", 0.45))
             t_im, t_t, t_b = limb_from(th_im, "wide", already=True)
             s_im, s_t, s_b = limb_from(sh_im, "narrow", already=True, foot=True)
         elif "legsplit" in cfg:
@@ -236,6 +242,7 @@ def main(name):
     ys, xs = np.nonzero(hm)
     rig["head_c"] = [round(float(xs.mean()), 1), round(float(ys.mean()), 1)]   # kafa dairesi merkezi (carpisma hizasi)
     rig["head_s"] = cfg.get("head_s", 1.0)
+    rig["neck_sink"] = cfg.get("neck_sink", 0.11)
     rig["thigh_w"] = cfg.get("thigh_w", 1.0)
     rig["boot_w"] = cfg.get("boot_w", 1.0)
     json.dump(rig, open(f"{out}/rig.json", "w"), indent=1)
