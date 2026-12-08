@@ -84,6 +84,20 @@ static func _t(rig: String, part: String) -> Texture2D:
 	return _tex[key]
 
 
+## Vitrin cizimi: kahramanin video duruşu varsa onu, yoksa iskeleti ciz (menu, secim, kupa ekranlari)
+static func draw_show(ci: CanvasItem, char: int, name: String, t: float, feet: Vector2, h: float, flip: bool, mod: Color = Color.WHITE) -> void:
+	var rn := rig_of(char)
+	var an := "celeb" if name == "celeb" else "idle"
+	if Anim.has(rn, "idle") and not (an == "celeb" and Anim.is_poses(rn, "celeb")):
+		Anim.draw(ci, rn, "idle", t, feet, h * 0.66, flip, mod)
+	elif an == "celeb" and Anim.is_poses(rn, "celeb"):
+		var tc := t / 0.42
+		var ca := posmod(int(floor(tc)), 4)
+		Anim.draw_pose(ci, rn, "celeb", ca, (ca + 1) % 4, clampf((fmod(tc, 1.0) - 0.7) / 0.3, 0.0, 1.0), feet, h * 0.66, flip, false, mod)
+	else:
+		draw(ci, char, pose_named(name, t), feet, h, flip, mod)
+
+
 ## Menu/vitrin pozu: "idle" ya da "celeb" (t ile hafif canli)
 static func pose_named(name: String, t: float) -> Dictionary:
 	var q := rest()

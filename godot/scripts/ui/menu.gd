@@ -196,27 +196,34 @@ func _round_button(key: String, c: Vector2) -> void:
 	R.text(self, INFO[key][0], 15, c + Vector2(0, 56), GOLD if on else Color8(215, 222, 240), 3)
 
 
+## Kupa odasinda zeminde karsi karsiya iki kahraman (kupa kaidesinin solunda, tasa basarak)
 func _stage() -> void:
-	var cx := 908.0
-	var gy := 532.0
-	R.glow(self, Vector2(cx, gy - 40), 260 + 12 * sin(t * 1.3), Color(1, 0.8, 0.3, 0.22))
+	var cx := 718.0
+	var gy := 684.0
 	var k := minf(1.0, pair_t / 0.5)
 	var out := maxf(0.0, (pair_t - 5.1) / 0.4)
 	var ease := 1.0 - pow(1.0 - k, 3.0)
 	for side in 2:
 		var c: int = pair[side]
-		var h: float = 300.0 * K.CHARACTERS[c]["scale"]
+		var h: float = 250.0 * K.CHARACTERS[c]["scale"]
 		var d := -1.0 if side == 0 else 1.0
-		var x := cx + d * 118.0 + d * 260.0 * (1.0 - ease) + d * 260.0 * out
-		var bob := sin(t * 2.2 + side * 1.7) * 3.0
+		var x := cx + d * 84.0 + d * 200.0 * (1.0 - ease) + d * 200.0 * out
 		var al := clampf(minf(ease, 1.0 - out), 0.0, 1.0)
-		Rig.draw(self, c, Rig.pose_named("idle", t + side), Vector2(x, gy + bob), h, side == 1, Color(1, 1, 1, al))
-		R.text(self, K.DISPLAY_NAMES[c], 22, Vector2(x, gy + 26), Color(1, 1, 1, al), 4)
-		if al > 0.8:
-			draw_line(Vector2(x - 36, gy + 44), Vector2(x + 36, gy + 44), P_COLORS[side], 3.0, true)
+		# zemin golgesi: kahraman sahneye otursun
+		draw_set_transform(Vector2(x, gy + 2), 0.0, Vector2(1.0, 0.22))
+		draw_circle(Vector2.ZERO, 62.0, Color(0, 0, 0, 0.45 * al))
+		draw_set_transform(Vector2.ZERO)
+		# mesale isigi tonu
+		Rig.draw_show(self, c, "idle", t + side, Vector2(x, gy), h, side == 1, Color(1.0, 0.93, 0.84, al))
+		R.text(self, K.DISPLAY_NAMES[c], 17, Vector2(x, gy + 20), Color(1, 1, 1, al), 4)
 	if ease > 0.6 and out <= 0.0:
 		var pul := 1.0 + 0.06 * sin(t * 5.0)
-		R.text(self, "VS", int(46 * pul), Vector2(cx, gy - 150), GOLD, 6)
+		var vs := R.tex("vs_emblem.png")
+		if vs:
+			var w := 96.0 * pul
+			draw_texture_rect(vs, Rect2(cx - w / 2.0, gy - 190 - w * 0.45, w, vs.get_height() * w / vs.get_width()), false)
+		else:
+			R.text(self, "VS", int(40 * pul), Vector2(cx, gy - 150), GOLD, 6)
 
 
 func _help() -> void:

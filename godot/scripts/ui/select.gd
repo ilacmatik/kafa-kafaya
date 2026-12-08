@@ -370,7 +370,7 @@ func _heroes() -> void:
 		var foot := 606.0 + 4.0 * f
 		var al := 0.55 + 0.45 * f
 		# rakip sagda: ona bakacak sekilde aynala
-		Rig.draw(self, i, Rig.pose_named("idle", t + i * 0.7), Vector2(cx, foot - bob), hh, sel1 and not sel0, Color(al, al, al + 0.04, 1.0))
+		Rig.draw_show(self, i, "idle", t + i * 0.7, Vector2(cx, foot - bob), hh, sel1 and not sel0, Color(al, al, al + 0.04, 1.0))
 		R.text(self, K.DISPLAY_NAMES[i], int(14 + 4 * f), Vector2(cx, 632 + 4 * f), GOLD if (sel0 or sel1) else Color8(200, 205, 220), 3)
 		var tags := []
 		if sel0:

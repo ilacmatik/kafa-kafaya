@@ -200,7 +200,9 @@ func flat_button(name: String, r: Rect2, label: String, col: Color, fs: int = 26
 
 # ---- girdi
 func _unhandled_input(e: InputEvent) -> void:
-	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+	var tap: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed) \
+		or (e is InputEventScreenTouch and e.pressed and e.index == 0 and e.device != InputEvent.DEVICE_ID_EMULATION)
+	if tap:
 		var p := to_local(e.position)
 		var name := _hit_at(p)
 		if name != "":
