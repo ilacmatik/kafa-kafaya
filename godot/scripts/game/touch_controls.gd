@@ -301,8 +301,8 @@ func _draw() -> void:
 	if editing:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.08, 0.55))
 	# alt kontrol seridi
-	draw_rect(Rect2(0, size.y - STRIP, size.x, STRIP), Color(0.06, 0.16, 0.08, 0.92))
-	draw_rect(Rect2(0, size.y - STRIP, size.x, 5), Color(0.92, 0.94, 0.92))
+	draw_rect(Rect2(0, size.y - STRIP, size.x, STRIP), Color(0.10, 0.09, 0.11, 0.92))
+	draw_rect(Rect2(0, size.y - STRIP, size.x, 5), Color8(200, 160, 70))
 	var h := held()
 	_draw_joy()
 	# super bilgisi
@@ -373,6 +373,17 @@ func _draw_joy() -> void:
 	var kpos: Vector2 = c if joy == null else joy["k"]
 	var on := joy != null or editing
 	var kr := jr * 0.45
+	var ring := R.tex("joy_ring.png")
+	var knob := R.tex("joy_knob.png")
+	if ring and knob:
+		var al := 1.0 if on else 0.6
+		draw_texture_rect(ring, Rect2(c - Vector2(jr + 14, jr + 14), Vector2(jr + 14, jr + 14) * 2.0), false, Color(1, 1, 1, al))
+		var kk := kr * 1.25
+		draw_texture_rect(knob, Rect2(kpos - Vector2(kk, kk), Vector2(kk, kk) * 2.0), false, Color(1, 1, 1, al))
+		if editing:
+			R.text(self, LABELS["joy"], 22, c + Vector2(0, -jr - 34), Color.WHITE, 4)
+			_draw_sel_ring("joy", c, jr + 10)
+		return
 	draw_circle(c, jr + 10, Color(0.04, 0.06, 0.13, 0.55 if on else 0.35))
 	draw_arc(c, jr + 10, 0, TAU, 64, Color(1, 1, 1, 0.85 if on else 0.5), 5.0, true)
 	draw_arc(c, jr * 0.55, 0, TAU, 48, Color(1, 1, 1, 0.3), 2.5, true)
