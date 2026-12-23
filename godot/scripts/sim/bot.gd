@@ -10,6 +10,7 @@ var t := 0.0
 var offset := 0.0
 var jump_hold := 0.0          # saniye (Python'da 14 kare)
 var shoulder := false
+var lob := false              # asirtma karari (match.gd lob olarak iletir)
 var guess := false
 var react_d := 150.0
 var pen_key := ""
@@ -84,18 +85,22 @@ func think(w: SimWorld, dt: float) -> Array:
 	var pw: String = p.stats["power"]
 	var sup := false
 	if p.meter >= 100.0:
-		if pw in ["fire", "ice", "magnet"]:
+		if K.SHOTS.has(pw):
 			sup = dist < 140.0 and dx * d > 0.0
 		elif pw == "bolt":
 			sup = absf(dx) > 320.0 and (b.x - own_goal_x) * d > 200.0
-		elif pw == "glove":
+		elif pw == "spirit":
 			sup = b.vx * d < -300.0 and absf(b.x - own_goal_x) < 520.0
 		elif pw == "quake":
 			var o2: SimPlayer = w.players[1 - idx]
 			sup = absf(o2.x - b.x) < 120.0 and absf(p.x - b.x) < 260.0
 	var o: SimPlayer = w.players[1 - idx]
-	if p.shoulder_cd <= 0.0 and absf(o.x - p.x) < 140.0 and absf(b.x - o.x) < 90.0 and p.on_ground:
-		shoulder = rng.randf() < _per_frame(0.02 * (level + 1), dt)
+	# rakip onunu kapattiysa ustunden asir
+	var gap := (o.x - p.x) * d
+	if kick:
+		lob = level >= 1 and p.on_ground and gap > 60.0 and gap < 260.0 and b.y > p.y - 90.0 and rng.randf() < 0.45
+	if p.shoulder_cd <= 0.0 and o.guard <= 0.0 and absf(o.x - p.x) < 140.0 and absf(b.x - o.x) < 90.0 and p.on_ground:
+		shoulder = rng.randf() < _per_frame([0.006, 0.014, 0.025][level], dt)
 	else:
 		shoulder = false
 	if jump:

@@ -11,7 +11,7 @@ const INFO := {
 	"settings": ["AYARLAR", "Ses, titreşim, kare hızı, kontroller ve istatistikler.", "keys"],
 	"exit": ["ÇIKIŞ", "Oyundan çık.", "exit"],
 }
-const VERSION := "Godot 2.0 önizleme"
+const VERSION := "v2.1"
 
 var pair := [0, 3]
 var pair_t := 0.0
@@ -115,8 +115,8 @@ func paint() -> void:
 	_stage()
 	var lg := R.tex("logo.png")
 	if lg:
-		var w := 300.0
-		draw_texture_rect(lg, Rect2(40, 12, w, lg.get_height() * w / lg.get_width()), false)
+		var w := 206.0
+		draw_texture_rect(lg, Rect2(154, 6, w, lg.get_height() * w / lg.get_width()), false)
 	var y := 182.0
 	for i in BIG.size():
 		var k: String = BIG[i]
@@ -137,10 +137,10 @@ func _profile_bar() -> void:
 	var li := Game.level_info()
 	var x1 := view_r - 24.0
 	var box := Rect2(x1 - 380, 18, 380, 64)
-	R.panel(self, box, Color(0.04, 0.06, 0.16, 0.85), 22, Color(1, 1, 1, 0.35), 2)
+	slice3(R.tex("m2_navy.png"), box.grow_individual(14, 6, 10, 6))
 	var bc := Vector2(box.position.x + 34, box.get_center().y)
 	draw_circle(bc, 25, Color8(10, 14, 30))
-	draw_circle(bc, 22, Color8(60, 110, 230))
+	draw_circle(bc, 22, Color8(150, 52, 24))
 	draw_arc(bc, 22, 0, TAU, 40, GOLD, 2.5, true)
 	R.text(self, str(li[0]), 22, bc, WHITE, 3)
 	R.text(self, "SEVİYE", 13, Vector2(box.position.x + 66, box.position.y + 18), Color8(190, 205, 235), 2, HORIZONTAL_ALIGNMENT_LEFT, false)
@@ -148,12 +148,10 @@ func _profile_bar() -> void:
 	R.panel(self, bar, Color8(16, 22, 46), 7)
 	var k := float(li[1]) / float(li[2])
 	if k > 0.02:
-		R.panel(self, Rect2(bar.position, Vector2(bar.size.x * k, bar.size.y)), Color8(90, 200, 255), 7)
+		R.panel(self, Rect2(bar.position, Vector2(bar.size.x * k, bar.size.y)), Color8(255, 170, 50), 7)
 	R.text(self, "%d/%d XP" % [li[1], li[2]], 11, Vector2(bar.end.x, box.position.y + 18), Color8(170, 190, 225), 2, HORIZONTAL_ALIGNMENT_RIGHT, false)
 	var cc := Vector2(box.end.x - 110, box.get_center().y)
-	draw_circle(cc, 15, Color8(150, 100, 10))
-	draw_circle(cc, 13, Color8(255, 200, 50))
-	draw_arc(cc, 9, 0, TAU, 24, Color8(200, 140, 20), 2.0, true)
+	draw_texture_rect(R.tex("m2_ic_coin.png"), Rect2(cc - Vector2(18, 18), Vector2(36, 36)), false)
 	R.text(self, str(Game.profile["coins"]), 24, Vector2(cc.x + 24, cc.y), Color8(255, 220, 110), 3, HORIZONTAL_ALIGNMENT_LEFT)
 
 

@@ -53,3 +53,9 @@ func play(name: String, vol_db: float = 0.0, pitch: float = 1.0) -> void:
 			p.pitch_scale = pitch
 			p.play()
 			return
+
+
+## 0..1 heyecan: pozisyon ve golde ugultu yukselir, sakin oyunda geri cekilir
+func set_excite(e: float) -> void:
+	if crowd and crowd.playing:
+		crowd.volume_db = lerpf(crowd.volume_db, lerpf(-15.0, -3.0, clampf(e, 0.0, 1.0)), 0.03)

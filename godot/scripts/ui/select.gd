@@ -232,16 +232,24 @@ func _next() -> void:
 
 
 # ---------------------------------------------------------------- cizim
+## Arka plan ekrani tam doldurur (yanda aynali parca kalmaz); ustune gelen her sey ayni oranla kayar.
+func fx(x: float) -> float:
+	return view_l + x * (view_r - view_l) / LW
+
+
 func paint() -> void:
-	fit_mirror(R.tex("sel_bg.jpg"))
+	draw_texture_rect(R.tex("sel_bg.jpg"), Rect2(view_l, 0, view_r - view_l, LH), false)
 	for who in 2:
 		if cupm and who == 1:
 			_cup_panel()
 		else:
 			_panel(who)
 	# orta amblem
-	R.glow(self, Vector2(640, 118), 90, Color(0.25, 0.45, 0.85, 0.45))
-	R.text(self, "VS", 64, Vector2(640, 116 + sin(t * 3.0) * 3.0), GOLD, 6)
+	R.glow(self, Vector2(640, 118), 120, Color(0.9, 0.5, 0.15, 0.3))
+	var em := R.tex("vs_emblem.png")
+	var ew := 262.0 + 5.0 * sin(t * 3.0)
+	var eh := em.get_height() * ew / em.get_width()
+	draw_texture_rect(em, Rect2(640 - ew / 2.0, 108 - eh / 2.0, ew, eh), false)
 	if not cupm:
 		_chips()
 	_heroes()
@@ -251,40 +259,35 @@ func paint() -> void:
 func _panel(who: int) -> void:
 	var c: int = pick[who]
 	var left := who == 0
-	var pc := Vector2(118, 124) if left else Vector2(LW - 118, 124)
+	# arka plandaki parsomenin ic alani (1280'lik gorselde olculdu)
+	var bx := Rect2(fx(44.0), 60, fx(320.0) - fx(44.0), 104) if left else Rect2(fx(956.0), 60, fx(1236.0) - fx(956.0), 104)
+	var pw_ := minf(bx.size.x, 300.0)          # genis ekranda icerik parsomende ortali kalir
+	var x0 := bx.get_center().x - pw_ / 2.0
+	var pc := Vector2(x0 + 46, 112) if left else Vector2(x0 + pw_ - 46, 112)
 	var col: Color = P_COLORS[who]
 	var active := step == who
-	R.glow(self, pc, 80, Color(col.r, col.g, col.b, 0.35 if active else 0.18))
-	draw_circle(pc, 60, Color8(8, 12, 30))
-	draw_circle(pc, 57, col)
-	draw_circle(pc, 52, Color8(14, 22, 50))
-	draw_arc(pc, 57, 0, TAU, 64, Color8(140, 210, 255), 2.0, true)
-	R.draw_tex(self, R.portrait_pop(c, 192), R.pop_rect(pc + Vector2(0, 2), 53.0), not left)
-	var tx := 196.0 if left else 800.0
-	R.text(self, K.DISPLAY_NAMES[c], 30, Vector2(tx, 66), WHITE, 4, HORIZONTAL_ALIGNMENT_LEFT)
+	if active:
+		R.glow(self, pc, 74, Color(col.r, col.g, col.b, 0.55))
+	draw_circle(pc, 46, Color8(48, 30, 18))
+	draw_circle(pc, 43, col)
+	draw_circle(pc, 39, Color8(30, 26, 40))
+	R.draw_tex(self, R.portrait_pop(c, 192), R.pop_rect(pc + Vector2(0, 2), 40.0), not left)
+	var tx := x0 + 102.0 if left else x0 + 4.0
+	var ink := Color8(62, 36, 18)
+	R.text_fit(self, K.DISPLAY_NAMES[c], 22, Vector2(tx, 78), pw_ - 106.0, ink, 0, HORIZONTAL_ALIGNMENT_LEFT)
 	var prog: float = anim[who][1]
 	for j in 3:
-		var y := 104.0 + j * 25.0
-		var ic := R.tex(STAT_ICONS[j])
-		if ic:
-			draw_texture_rect(ic, Rect2(tx, y - 12, 24, 24), false)
-		R.text(self, STAT_LABELS[j], 14, Vector2(tx + 30, y), Color8(205, 218, 245), 2, HORIZONTAL_ALIGNMENT_LEFT)
+		var y := 99.0 + j * 15.0
+		R.text(self, STAT_LABELS[j], 12, Vector2(tx, y), Color8(96, 62, 34), 0, HORIZONTAL_ALIGNMENT_LEFT, false)
 		var val: int = K.STAT_BARS[c][j]
 		for k in 5:
 			var on := k < val and prog * 10.0 > j * 2 + k
-			var seg := "seg_empty.png"
-			if on:
-				seg = "seg_green_glow.png" if val >= 5 else "seg_gold.png"
-			var st := R.tex(seg)
-			if st:
-				draw_texture_rect(st, Rect2(tx + 116 + k * 27 - 11, y - 11, 22, 22), false)
+			var seg := Rect2(tx + 66 + k * 24, y - 5, 21, 10)
+			draw_rect(seg.grow(1.0), Color8(74, 46, 26))
+			draw_rect(seg, (Color8(74, 160, 60) if val >= 5 else Color8(214, 92, 24)) if on else Color8(222, 200, 160))
 	var pw: String = K.CHARACTERS[c]["power"]
-	var pi := R.tex("pw_%s.png" % pw)
-	if pi == null:
-		pi = R.tex("fx_%s.png" % pw)
-	if pi:
-		draw_texture_rect(pi, Rect2(tx, 172, 24, 24), false)
-	R.text(self, K.POWERS[pw][0], 18, Vector2(tx + 30, 184), K.POWERS[pw][1], 3, HORIZONTAL_ALIGNMENT_LEFT)
+	draw_texture_rect(R.tex("pw_%s.png" % pw), Rect2(tx - 2, 137, 24, 24), false)
+	R.text(self, K.POWERS[pw][0], 16, Vector2(tx + 28, 149), Color8(150, 44, 20), 0, HORIZONTAL_ALIGNMENT_LEFT)
 	# durum hapi
 	var lab := "SEN" if left else "BİLGİSAYAR"
 	var st2 := ""
@@ -302,23 +305,23 @@ func _panel(who: int) -> void:
 		st2 = "SEÇİLİYOR" + ".".repeat(int(t * 2.0) % 4) if step == 1 else "ZORLUK: " + Game.LEVELS[Game.level]
 		if step == 0:
 			scol = Color8(120, 70, 200)
-	var tag := Rect2((277.0 if left else LW - 277.0) - 135, 221, 270, 34)
+	var tag := Rect2(bx.get_center().x - 135, 190, 270, 34)
 	R.panel(self, tag, scol, 15, Color(1, 1, 1, 0.7), 2)
 	R.text(self, "%s  ·  %s" % [lab, st2], 16, tag.get_center() - Vector2(0, 1), WHITE, 2)
 
 
 func _cup_panel() -> void:
 	var tr := R.tex("cup_gold.png")
-	var pc := Vector2(LW - 118, 124)
-	R.glow(self, pc, 90, Color(1, 0.8, 0.3, 0.35))
+	var cx := (fx(956.0) + fx(1236.0)) / 2.0
+	var ink := Color8(62, 36, 18)
 	if tr:
-		var th := 120.0
+		var th := 92.0
 		var tw := tr.get_width() * th / tr.get_height()
-		draw_texture_rect(tr, Rect2(pc - Vector2(tw, th) / 2.0 + Vector2(0, sin(t * 2.0) * 3.0), Vector2(tw, th)), false)
-	R.text(self, "KUPA YOLU", 30, Vector2(800, 66), GOLD, 4, HORIZONTAL_ALIGNMENT_LEFT)
-	R.text(self, "5 maç · 5 farklı rakip", 18, Vector2(800, 110), WHITE, 3, HORIZONTAL_ALIGNMENT_LEFT, false)
-	R.text(self, "Hava ve stadyum her turda değişir", 16, Vector2(800, 140), Color8(200, 212, 240), 2, HORIZONTAL_ALIGNMENT_LEFT, false)
-	R.text(self, "Şampiyonluk: +200 ALTIN", 18, Vector2(800, 180), Color8(255, 220, 110), 3, HORIZONTAL_ALIGNMENT_LEFT)
+		draw_texture_rect(tr, Rect2(Vector2(cx + 96, 112) - Vector2(tw, th) / 2.0 + Vector2(0, sin(t * 2.0) * 2.0), Vector2(tw, th)), false)
+	R.text(self, "KUPA YOLU", 22, Vector2(cx - 138, 76), ink, 0, HORIZONTAL_ALIGNMENT_LEFT)
+	R.text(self, "5 maç · 5 farklı rakip", 14, Vector2(cx - 138, 103), ink, 0, HORIZONTAL_ALIGNMENT_LEFT, false)
+	R.text(self, "Hava ve saha değişir", 14, Vector2(cx - 138, 125), ink, 0, HORIZONTAL_ALIGNMENT_LEFT, false)
+	R.text(self, "Şampiyona +200 ALTIN", 14, Vector2(cx - 138, 149), Color8(150, 44, 20), 0, HORIZONTAL_ALIGNMENT_LEFT)
 
 
 func _chips() -> void:
@@ -334,21 +337,21 @@ func _chips() -> void:
 		items.remove_at(0)
 	for n in items.size():
 		var it: Array = items[n]
-		var r := Rect2(463 + (n % 2) * 182, 214 + (n / 2) * 52, 172, 44)
+		var r := Rect2(463 + (n % 2) * 182, 222 + (n / 2) * 50, 172, 44)
 		reg(it[0], r)
 		var pk := pressed_k(it[0])
 		var rr := r.grow(-3.0 * pk)
 		R.panel(self, rr.grow(2), Color(0, 0, 0, 0.5), 18)
 		R.panel(self, rr, it[3], 16, GOLD if focus == it[0] else Color(1, 1, 1, 0.75), 2)
-		R.text(self, it[1], 11, Vector2(rr.get_center().x, rr.position.y + 11), Color(1, 1, 1, 0.8), 2, HORIZONTAL_ALIGNMENT_CENTER, false)
-		R.text(self, it[2], 17, Vector2(rr.get_center().x, rr.position.y + 29), WHITE, 2)
+		R.text(self, it[1], 12, Vector2(rr.get_center().x, rr.position.y + 11), Color(1, 1, 1, 0.9), 2, HORIZONTAL_ALIGNMENT_CENTER, false)
+		R.text_fit(self, it[2], 17, Vector2(rr.get_center().x, rr.position.y + 29), rr.size.x - 20.0, WHITE, 2)
 
 
 func _heroes() -> void:
 	var order := range(K.CHARACTERS.size())
 	order.sort_custom(func(a, b): return focus_k[a] < focus_k[b])
 	for i: int in order:
-		var cx: float = PODIUMS[i]
+		var cx: float = fx(PODIUMS[i])
 		var sel0: bool = pick[0] == i
 		var sel1: bool = pick[1] == i and (step == 1 or online)
 		var f: float = focus_k[i]
@@ -368,10 +371,10 @@ func _heroes() -> void:
 		if step == 1 and sel0 and not sel1:
 			bob = absf(sin(t * 8.0 + i)) * 6.0   # hazir: hoplar
 		var foot := 606.0 + 4.0 * f
-		var al := 0.55 + 0.45 * f
+		var al := 0.72 + 0.28 * f
 		# rakip sagda: ona bakacak sekilde aynala
 		Rig.draw_show(self, i, "idle", t + i * 0.7, Vector2(cx, foot - bob), hh, sel1 and not sel0, Color(al, al, al + 0.04, 1.0))
-		R.text(self, K.DISPLAY_NAMES[i], int(14 + 4 * f), Vector2(cx, 632 + 4 * f), GOLD if (sel0 or sel1) else Color8(200, 205, 220), 3)
+		R.text(self, K.DISPLAY_NAMES[i], int(15 + 4 * f), Vector2(cx, 632 + 4 * f), GOLD if (sel0 or sel1) else WHITE, 4)
 		var tags := []
 		if sel0:
 			tags.append([0, "SEN" if me == 0 else "RAKİP"])
@@ -379,7 +382,7 @@ func _heroes() -> void:
 			tags.append([1, "RAKİP" if me == 0 else "SEN"])
 		for n in tags.size():
 			var who: int = tags[n][0]
-			var ty := 340.0 - n * 32.0 + sin(t * 5.0) * 3.0 - 30.0 * f
+			var ty := 336.0 - n * 32.0 + sin(t * 5.0) * 3.0 - 12.0 * f
 			var tg := Rect2(cx - 55, ty - 13, 110, 26)
 			draw_colored_polygon(PackedVector2Array([Vector2(cx - 9, tg.end.y - 2), Vector2(cx + 9, tg.end.y - 2), Vector2(cx, tg.end.y + 9)]), P_COLORS[who])
 			R.panel(self, tg, P_COLORS[who], 11, WHITE, 2)
@@ -388,8 +391,8 @@ func _heroes() -> void:
 
 func _bottom() -> void:
 	var y := 668.0
-	flat_button("back", Rect2(maxf(view_l + 14, -200) , y, 130, 44), "GERİ", Color8(60, 70, 110), 22)
-	var nr := Rect2(minf(view_r - 14, LW + 200) - 250, y - 6, 250, 54)
+	flat_button("back", Rect2((view_l + 14) , y, 130, 44), "GERİ", Color8(60, 70, 110), 22)
+	var nr := Rect2((view_r - 14) - 250, y - 6, 250, 54)
 	reg("next", nr)
 	var on := focus == "next"
 	var pk := pressed_k("next")
@@ -402,7 +405,7 @@ func _bottom() -> void:
 	if online:
 		nlab = "HAZIRIM ✓" if not rdy[me] else "VAZGEÇ"
 	R.text(self, nlab, 24, rr.get_center(), Color8(40, 26, 6), 0)
-	flat_button("rand", Rect2(maxf(view_l + 14, -200) + 142, y, 150, 44), "RASTGELE", Color8(150, 60, 170), 20)
+	flat_button("rand", Rect2((view_l + 14) + 142, y, 150, 44), "RASTGELE", Color8(150, 60, 170), 20)
 	var msg := "1. ADIM: KENDİ KARAKTERİNİ SEÇ" if step == 0 else "2. ADIM: RAKİBİNİ SEÇ"
 	if cupm:
 		msg = "KUPADA OYNAYACAĞIN KARAKTERİ SEÇ"

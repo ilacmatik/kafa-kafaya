@@ -21,6 +21,7 @@ var kick_t := 0.0
 var kick_hit := false
 var frozen := 0.0
 var stun := 0.0
+var guard := 0.0         # sersemlikten yeni kurtuldu: kisa sure tekrar sersemletilemez
 var speed_t := 0.0
 var jump_t := 0.0
 var armed := 0.0
@@ -72,6 +73,7 @@ func reset() -> void:
 	kick_hit = false
 	frozen = 0.0
 	stun = 0.0
+	guard = 0.0
 	speed_t = 0.0
 	jump_t = 0.0
 	armed = 0.0

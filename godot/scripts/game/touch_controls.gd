@@ -128,6 +128,8 @@ func _input(event: InputEvent) -> void:
 	if editing:
 		_edit_input(event, tr)
 		return
+	if _menu_open():
+		return     # duraklatma / mac sonu dugmelerine dokunus gecsin (joystick alani yutmasin)
 	if event is InputEventScreenTouch:
 		var pos: Vector2 = tr * event.position
 		if event.pressed:
@@ -137,6 +139,10 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		if joy != null and joy["id"] == event.index:
 			_joy_move(tr * event.position)
+
+
+func _menu_open() -> bool:
+	return m != null and m.world != null and (m.paused or m.world.phase == "over")
 
 
 func _down(id: int, p: Vector2) -> void:
@@ -296,13 +302,16 @@ func _process(_d: float) -> void:
 
 
 func _draw() -> void:
-	if not enabled and not editing:
+	if (not enabled and not editing) or (_menu_open() and not editing):
 		return
 	if editing:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.03, 0.08, 0.55))
 	# alt kontrol seridi
-	draw_rect(Rect2(0, size.y - STRIP, size.x, STRIP), Color(0.10, 0.09, 0.11, 0.92))
-	draw_rect(Rect2(0, size.y - STRIP, size.x, 5), Color8(200, 160, 70))
+	# cimen seridin altinda devam eder, asagi dogru koyulasir (kara bant yerine saha derinligi)
+	var y0 := size.y - STRIP
+	var c0 := Color(0.03, 0.05, 0.03, 0.12)
+	var c1 := Color(0.03, 0.04, 0.03, 0.62)
+	draw_polygon(PackedVector2Array([Vector2(0, y0), Vector2(size.x, y0), Vector2(size.x, size.y), Vector2(0, size.y)]), PackedColorArray([c0, c0, c1, c1]))
 	var h := held()
 	_draw_joy()
 	# super bilgisi
@@ -329,16 +338,15 @@ func _draw() -> void:
 			if k2 > 0.01:
 				draw_arc(p, r + 9, -PI / 2.0, -PI / 2.0 + TAU * k2, 64, pcol, 8.0, true)
 		var dy := 4.0 if h.has(a) else 0.0
-		if tex:
+		if tex and a != "s":
 			draw_texture_rect(tex, Rect2(p - Vector2(r, r) + Vector2(0, dy), Vector2(r, r) * 2.0), false, Color(1, 1, 1, 1.0 if is_on else 0.68))
 		var fs := int(clampf(r * 0.27, 16.0, 26.0))
 		if a == "s":
 			var ic := R.tex("pw_%s.png" % pw)
-			if ic == null:
-				ic = R.tex("fx_%s.png" % pw)
 			if ic:
-				var s := r * 0.7
-				draw_texture_rect(ic, Rect2(p + Vector2(r * 0.62, r * 0.62) - Vector2(s, s) / 2.0, Vector2(s, s)), false)
+				# super tusunun kendisi kahramanin guc simgesi
+				var s := r * 2.0
+				draw_texture_rect(ic, Rect2(p - Vector2(r, r) + Vector2(0, dy), Vector2(s, s)), false, Color(1, 1, 1, 1.0) if is_on else Color(0.55, 0.55, 0.6, 0.85))
 			var lab: String = K.POWERS[pw][0] if full else "SÜPER %d%%" % int(meter)
 			R.text(self, lab, fs, p + Vector2(0, r + fs + 4), pcol if full else Color.WHITE, 4)
 		elif a == "d" or a == "j" or editing:

@@ -7,6 +7,7 @@ const POSES := ["idle", "run1", "run2", "kick", "jump", "shoulder", "bike", "cel
 static var _tex := {}
 static var _anchors := {}
 static var _portraits := {}
+static var _boxes := {}
 static var font_title: FontFile
 static var font_body: FontFile
 static var _ready := false
@@ -144,6 +145,25 @@ static func text(ci: CanvasItem, s: String, size: int, pos: Vector2, col: Color 
 	ci.draw_string(f, Vector2(x, base), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 
+## Verilen genislige sigdir: gerekirse yaziyi kucult.
+static func text_fit(ci: CanvasItem, s: String, size: int, pos: Vector2, maxw: float, col: Color = Color.WHITE,
+		outline: int = 4, align: int = HORIZONTAL_ALIGNMENT_CENTER, title: bool = true) -> void:
+	var w := text_width(s, size, title)
+	text(ci, s, size if w <= maxw else maxi(8, int(size * maxw / w)), pos, col, outline, align, title)
+
+
+## Parsomen/ahsap cerceveli panel (ui_parch.png, 9 dilim). k: kose olcegi
+static var _parch: StyleBoxTexture
+static func parchment(ci: CanvasItem, r: Rect2, k: float = 0.34) -> void:
+	if _parch == null:
+		_parch = StyleBoxTexture.new()
+		_parch.texture = tex("ui_parch.png")
+		_parch.set_texture_margin_all(118.0)
+	ci.draw_set_transform(r.position, 0.0, Vector2(k, k))
+	ci.draw_style_box(_parch, Rect2(Vector2.ZERO, r.size / k))
+	ci.draw_set_transform(Vector2.ZERO)
+
+
 static func text_width(s: String, size: int, title: bool = true) -> float:
 	var f: Font = font_title if title else font_body
 	return f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
@@ -162,7 +182,15 @@ static func draw_tex(ci: CanvasItem, t: Texture2D, r: Rect2, flip: bool = false,
 ## Yuvarlak koseli panel.
 static func panel(ci: CanvasItem, r: Rect2, bg: Color, radius: float = 14.0, border: Color = Color(0, 0, 0, 0),
 		bw: float = 0.0) -> void:
+	# ayni gorunum her karede yeniden uretilmesin (HUD karede ~60 panel cizer)
+	var key := [bg.to_rgba32(), int(radius), border.to_rgba32(), int(bw)]
+	if _boxes.has(key):
+		ci.draw_style_box(_boxes[key], r)
+		return
+	if _boxes.size() > 600:
+		_boxes.clear()
 	var sb := StyleBoxFlat.new()
+	_boxes[key] = sb
 	sb.bg_color = bg
 	sb.set_corner_radius_all(int(radius))
 	sb.anti_aliasing = true

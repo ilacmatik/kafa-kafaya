@@ -68,6 +68,10 @@ func setup(data_file: String, mask_file: String, light_: float) -> void:
 		for ri in rows.size():
 			var x: float = s["x0"] - 4.0 + (step / 2.0 if ri % 2 == 1 else 0.0)
 			while x < s["x1"] + 6.0:
+				# ust siralar seyrek: tribun duz bir cizgiyle bitmesin; arada bos koltuklar
+				if r.randf() < [0.62, 0.28, 0.08][mini(ri, 2)]:
+					x += step
+					continue
 				var shade: int = [0, 0, 0, 1, 2][r.randi_range(0, 4)]
 				fans.append([x + r.randf_range(-2, 2), rows[ri] + r.randf_range(-1.5, 1.5), s["col"], shade,
 					r.randi_range(0, 3), r.randi_range(0, 4), sc, r.randf_range(0, 6.28), r.randf_range(5.5, 9.0),

@@ -98,6 +98,50 @@ static func draw_show(ci: CanvasItem, char: int, name: String, t: float, feet: V
 		draw(ci, char, pose_named(name, t), feet, h, flip, mod)
 
 
+## Sahne disi hareket (penalti): name idle|celeb|jump|kick. kick'te t = 0..1 ilerleme. Videolu ve iskelet kahramanlar icin ortak.
+static func draw_act(ci: CanvasItem, char: int, name: String, t: float, feet: Vector2, h: float, flip: bool, rot: float = 0.0) -> void:
+	var rn := rig_of(char)
+	var hc := h * 0.66
+	# donus ayaktan degil bel hizasindan: ucarken govde etrafinda yatar
+	if rot != 0.0:
+		var c := Vector2(0, -h * 0.45)
+		feet = feet + c - c.rotated(rot)
+	if name in ["idle", "celeb"] and rot == 0.0:
+		draw_show(ci, char, name, t, feet, h, flip)
+		return
+	if Anim.has(rn, "idle"):
+		if name == "kick" and Anim.is_poses(rn, "kick"):
+			var s := 1.0 + 3.0 * t
+			var a := mini(int(s), 4)
+			Anim.draw_pose(ci, rn, "kick", a, mini(a + 1, 4), s - a, feet, hc, flip, false, Color.WHITE, Vector2.ONE, rot)
+		elif name == "jump" and Anim.is_poses(rn, "jump"):
+			Anim.draw_pose(ci, rn, "jump", 2, 2, 0.0, feet, hc, flip, false, Color.WHITE, Vector2.ONE, rot)
+		elif Anim.has(rn, "run"):
+			var fr := maxi(0, Anim.air_frame(rn)) / Anim.fps(rn, "run") if name == "jump" else 0.12
+			Anim.draw(ci, rn, "run", fr, feet, hc, flip, Color.WHITE, Vector2.ONE, rot + (0.18 * sin(t * PI) * (-1.0 if flip else 1.0) if name == "kick" else 0.0))
+		else:
+			Anim.draw(ci, rn, "idle", t, feet, hc, flip, Color.WHITE, Vector2.ONE, rot)
+		return
+	var q := rest()
+	if name == "jump":
+		q["lu_f"] = -0.7
+		q["ll_f"] = 1.0
+		q["lu_b"] = 0.2
+		q["ll_b"] = 0.7
+		q["au_f"] = -2.7
+		q["al_f"] = -0.1
+		q["au_b"] = -2.5
+		q["al_b"] = -0.1
+	elif name == "kick":
+		var sw := lerpf(0.65, -1.5, 1.0 - pow(1.0 - t, 2.0))
+		q["lu_f"] = sw
+		q["ll_f"] = lerpf(1.2, 0.05, minf(1.0, t * 2.0))
+		q["au_f"] = 0.9
+		q["au_b"] = -1.3
+		q["plant"] = 1.0
+	draw(ci, char, q, feet, h, flip, Color.WHITE, Vector2.ONE, rot)
+
+
 ## Menu/vitrin pozu: "idle" ya da "celeb" (t ile hafif canli)
 static func pose_named(name: String, t: float) -> Dictionary:
 	var q := rest()

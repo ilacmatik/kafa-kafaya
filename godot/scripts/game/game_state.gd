@@ -36,6 +36,9 @@ var cup_result = null       # null | true | false (son kupa macinin sonucu)
 var _fade: ColorRect
 var _layer: CanvasLayer
 var _busy := false
+var _opened := false
+var _path := ""
+var _next := ""
 
 
 func _ready() -> void:
@@ -55,20 +58,36 @@ func _ready() -> void:
 ## Karartarak sahne degistir.
 func go(path: String) -> void:
 	if _busy:
+		# acilan sahne hemen baska sahneye yonlendiriyorsa (kupa finali -> sampiyonluk) istek kaybolmasin
+		if _opened and path != _path:
+			_next = path
 		return
 	_busy = true
+	_opened = false
+	_path = path
 	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.18)
 	await tw.finished
+	_opened = true
 	get_tree().change_scene_to_file(path)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	while _next != "":
+		_path = _next
+		_next = ""
+		get_tree().change_scene_to_file(_path)
+		await get_tree().process_frame
+		await get_tree().process_frame
 	var tw2 := create_tween()
 	tw2.tween_property(_fade, "color:a", 0.0, 0.25)
 	await tw2.finished
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_busy = false
+	if _next != "":
+		var n := _next
+		_next = ""
+		go(n)
 
 
 func start_match() -> void:

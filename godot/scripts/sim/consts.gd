@@ -37,14 +37,14 @@ const JUMP_K := 0.88
 # 8 kahraman. jump = sicrama hizi (ayrica kale kirisi siniri var: kafa + top kirisin altina sigar)
 # head: carpisma kafasi carpani -> gorsel kafayla ayni olsun diye rig'den olculdu (tools: head fit)
 const CHARACTERS := [
-	{"name": "ALEV",   "rig": "flame_knight",   "speed": 335.0, "jump": 690.0, "kick": 1.12, "scale": 1.00, "head": 0.975, "power": "fire",   "mass": 1.0},
+	{"name": "ALEV",   "rig": "flame_knight",   "speed": 335.0, "jump": 690.0, "kick": 1.10, "scale": 1.00, "head": 0.975, "power": "fire",   "mass": 1.0},
 	{"name": "BUZ",    "rig": "frost_knight",   "speed": 320.0, "jump": 700.0, "kick": 1.05, "scale": 1.02, "head": 0.922, "power": "ice",    "mass": 1.1},
-	{"name": "KAYA",   "rig": "stone_guardian", "speed": 305.0, "jump": 680.0, "kick": 1.26, "scale": 1.08, "head": 0.805, "power": "quake",  "mass": 1.5},
-	{"name": "KILIÇ",  "rig": "blade_master",   "speed": 345.0, "jump": 690.0, "kick": 1.18, "scale": 1.00, "head": 0.916, "power": "fire",   "mass": 0.95},
+	{"name": "KAYA",   "rig": "stone_guardian", "speed": 342.0, "jump": 695.0, "kick": 1.28, "scale": 1.08, "head": 0.805, "power": "quake",  "mass": 1.5},
+	{"name": "KILIÇ",  "rig": "blade_master",   "speed": 345.0, "jump": 690.0, "kick": 1.18, "scale": 1.00, "head": 0.916, "power": "wind",   "mass": 0.95},
 	{"name": "EJDER",  "rig": "storm_shaman",   "speed": 315.0, "jump": 705.0, "kick": 1.00, "scale": 1.03, "head": 0.946, "power": "bolt",   "mass": 0.95},
-	{"name": "RUH",    "rig": "spirit_shaman",  "speed": 312.0, "jump": 700.0, "kick": 0.96, "scale": 1.00, "head": 0.994, "power": "glove",  "mass": 0.95},
-	{"name": "GÖLGE",  "rig": "shadow_ninja",   "speed": 392.0, "jump": 720.0, "kick": 1.06, "scale": 0.98, "head": 0.923, "power": "magnet", "mass": 0.8},
-	{"name": "OKÇU",   "rig": "forest_archer",  "speed": 352.0, "jump": 710.0, "kick": 1.03, "scale": 0.97, "head": 1.016, "power": "ice",    "mass": 0.88},
+	{"name": "RUH",    "rig": "spirit_shaman",  "speed": 312.0, "jump": 700.0, "kick": 0.96, "scale": 1.00, "head": 0.994, "power": "spirit",  "mass": 0.95},
+	{"name": "GÖLGE",  "rig": "shadow_ninja",   "speed": 368.0, "jump": 715.0, "kick": 1.02, "scale": 0.98, "head": 0.923, "power": "shadow", "mass": 0.8},
+	{"name": "OKÇU",   "rig": "forest_archer",  "speed": 346.0, "jump": 710.0, "kick": 1.03, "scale": 0.97, "head": 1.016, "power": "arrow",    "mass": 0.88},
 ]
 const DISPLAY_NAMES := ["ALEV ŞÖVALYESİ", "BUZ ŞÖVALYESİ", "KAYA", "KILIÇ USTASI", "EJDER ŞAMAN", "RUH ŞAMAN", "GÖLGE", "OKÇU"]
 # hiz, ziplama, sut (1-5)
@@ -52,13 +52,22 @@ const STAT_BARS := [[3, 3, 4], [3, 3, 3], [1, 2, 5], [4, 3, 4], [3, 5, 2], [2, 4
 
 # guc: ad, renk
 const POWERS := {
-	"fire":   ["ATEŞ ŞUTU", Color8(255, 140, 40)],
-	"ice":    ["BUZ ŞUTU", Color8(110, 220, 255)],
-	"magnet": ["MIKNATIS", Color8(200, 130, 255)],
-	"glove":  ["DEV ELDİVEN", Color8(255, 214, 60)],
+	"fire":   ["ALEV KESİĞİ", Color8(255, 140, 40)],
+	"ice":    ["BUZ MIZRAĞI", Color8(110, 220, 255)],
+	"wind":   ["KASIRGA", Color8(150, 235, 225)],
+	"shadow": ["GÖLGE TOPU", Color8(200, 130, 255)],
+	"arrow":  ["RUH OKU", Color8(120, 245, 120)],
+	"spirit": ["RUH KALKANI", Color8(120, 240, 170)],
 	"bolt":   ["YILDIRIM", Color8(255, 235, 90)],
 	"quake":  ["DEPREM", Color8(230, 150, 90)],
 }
+
+# super sutlar: guc -> top modu. hiz (birim/sn), sure
+#  1 alev: savurur + sersemletir   2 buz: dondurur   3 kasirga: dalgalanir, rakibi havaya kaldirir
+#  4 golge: rakibin icinden gecer (yalniz tam zamaninda sutla durur)   5 ruh oku: cok hizli, rakibi surukler
+const SHOTS := {"fire": 1, "ice": 2, "wind": 3, "shadow": 4, "arrow": 5}
+const SHOT_SPEED := [0.0, 1150.0, 1150.0, 1220.0, 940.0, 1300.0]
+const GUARD_T := 1.0           # sersemlik/donma bitince kisa koruma (ust uste kilitlenme olmaz)
 
 ## Sicrama hiz siniri: kafanin tepesi kale kirisinin altinda en az top capi + 2 bosluk birakir
 ## (top her zaman ziplayan oyuncunun ustunden kaleye girebilir). top_y = kafa tepesinin su anki y'si.

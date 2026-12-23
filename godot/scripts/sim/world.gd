@@ -149,20 +149,15 @@ func _use_power(p: SimPlayer) -> void:
 	var b := ball
 	var o: SimPlayer = players[1 - p.idx]
 	p.meter = 0.0
-	if pw == "fire" or pw == "ice":
+	if K.SHOTS.has(pw):
 		p.armed = 5.0
 		events.append("armed")
 		if Vector2(b.x - p.x, b.y - (p.y - p.h * 0.5)).length() < 150.0:
 			_super_shot(p)
-	elif pw == "magnet":
-		p.magnet_t = 3.0
-		b.mode = 0
-		last_touch = p.idx
-		events.append("magnet:%d" % p.idx)
-	elif pw == "glove":
-		shield[p.idx] = 4.5
-		glove[p.idx] = 4.5
-		events.append("glove:%d" % p.idx)
+	elif pw == "spirit":
+		shield[p.idx] = 3.6
+		glove[p.idx] = 3.6
+		events.append("spirit:%d" % p.idx)
 	elif pw == "bolt":
 		var fx := p.x
 		p.x = clampf(b.x - p.dir * 48.0, 40.0, K.W - 40.0)
@@ -171,18 +166,24 @@ func _use_power(p: SimPlayer) -> void:
 			p.vy = 0.0
 			p.on_ground = true
 		p.speed_t = maxf(p.speed_t, 3.0)
+		# yildirim indigi yerin yakinindaki rakibi carpar
+		if absf(o.x - p.x) < 170.0 and o.y > K.GROUND - 200.0 and o.frozen <= 0.0 and o.guard <= 0.0:
+			o.stun = maxf(o.stun, 0.8)
+			o.vx = 380.0 * (1.0 if o.x > p.x else -1.0)
+			o.charging = false
 		events.append("bolt:%d:%d" % [p.idx, int(fx)])
 	elif pw == "quake":
 		events.append("quake:%d" % p.idx)
 		shake = 0.6
-		if o.y >= K.GROUND - 30.0 and o.frozen <= 0.0:
+		if o.y >= K.GROUND - 30.0 and o.frozen <= 0.0 and o.guard <= 0.0:
 			o.stun = 1.3
 			o.vy = -260.0
 			o.on_ground = false
 			o.vx = 320.0 * (1.0 if o.x > p.x else -1.0)
 		if b.y > K.GROUND - 220.0 and b.mode == 0:
-			b.vy = -760.0
-			b.vx *= 0.4
+			b.vy = -720.0
+			b.vx = p.dir * 600.0      # top rakip kaleye dogru firlar
+			last_touch = p.idx
 			b.spin = 0.0
 
 
@@ -197,21 +198,22 @@ func _swing(p: SimPlayer, charge: float) -> void:
 func _super_shot(p: SimPlayer) -> void:
 	var b := ball
 	p.armed = 0.0
-	var kind := 1 if p.stats["power"] == "fire" else 2
+	var kind: int = K.SHOTS[p.stats["power"]]
+	var spd: float = K.SHOT_SPEED[kind]
 	var gx := K.W - K.GOAL_D * 0.5 if p.idx == 0 else K.GOAL_D * 0.5
 	var gy := K.GROUND - rng.randf_range(40.0, K.GOAL_H - 50.0)
 	var d := Vector2(gx - b.x, gy - b.y)
 	var l := d.length()
 	if l == 0.0:
 		l = 1.0
-	b.vx = d.x / l * K.SUPER_SPEED
-	b.vy = d.y / l * K.SUPER_SPEED
+	b.vx = d.x / l * spd
+	b.vy = d.y / l * spd
 	b.mode = kind
 	b.mode_t = K.SUPER_TIME
 	b.owner = p.idx
 	last_touch = p.idx
 	last_kind = "super"
-	events.append("super_fire" if kind == 1 else "super_ice")
+	events.append("super_%s:%d" % [p.stats["power"], p.idx])
 	shake = 0.25
 
 
@@ -482,8 +484,12 @@ func step(dt: float) -> void:
 		if p.charging:
 			p.charge = minf(1.0, p.charge + dt / 0.4)
 		p.kick_t = maxf(0.0, p.kick_t - dt)
+		var was_off := p.disabled()
+		p.guard = maxf(0.0, p.guard - dt)
 		p.frozen = maxf(0.0, p.frozen - dt)
 		p.stun = maxf(0.0, p.stun - dt)
+		if was_off and not p.disabled():
+			p.guard = K.GUARD_T
 		p.speed_t = maxf(0.0, p.speed_t - dt)
 		p.jump_t = maxf(0.0, p.jump_t - dt)
 		p.armed = maxf(0.0, p.armed - dt)
@@ -568,7 +574,7 @@ func _step_players(dt: float) -> void:
 				p.sh_hit = true
 				var r: float = p.stats["mass"] / o.stats["mass"]
 				o.vx = d * minf(760.0, 430.0 * r)
-				if o.frozen <= 0.0:
+				if o.frozen <= 0.0 and o.guard <= 0.0:
 					o.vy = -minf(380.0, 200.0 * r)
 					o.on_ground = false
 					o.stun = maxf(o.stun, minf(0.7, 0.32 * r))
@@ -580,9 +586,9 @@ func _step_players(dt: float) -> void:
 			var p: SimPlayer = pair[0]
 			var o: SimPlayer = pair[1]
 			var d: int = pair[2]
-			if p.slide_t > 0.0 and not p.sl_hit and p.sl_dir == d and o.on_ground:
+			if p.slide_t > 0.0 and not p.sl_hit and p.sl_dir == d and o.on_ground and o.guard <= 0.0 and not o.disabled():
 				p.sl_hit = true
-				o.stun = maxf(o.stun, 0.8)
+				o.stun = maxf(o.stun, 0.6)
 				o.vy = -260.0
 				o.on_ground = false
 				o.vx = d * 180.0
@@ -615,6 +621,8 @@ func _step_ball(dt: float) -> void:
 		b.spin = 0.0
 	elif b.mode != 0:
 		b.mode_t -= dt
+		if b.mode == 3:
+			b.vy += cos((K.SUPER_TIME - b.mode_t) * 17.0) * 7000.0 * dt   # kasirga: dalgali yol
 		if b.mode_t <= 0.0:
 			b.mode = 0
 	else:
@@ -681,10 +689,17 @@ func _step_ball(dt: float) -> void:
 			if not inside_goal:
 				events.append("bounce")
 	# kale catisi / ust direk
-	for r in goal_rects():
+	for side in 2:
+		var r: Array = goal_rects()[side]
 		if _rect_vs_ball(r[0], r[1], r[2], r[3]):
 			if b.mode != 0:
 				b.mode = 0
+			if b.y < r[1]:
+				# kiris sahaya dogru hafif egimli: top catida takilip kalamaz
+				var out_d := 1.0 if side == 0 else -1.0
+				b.vx += out_d * 900.0 * dt
+				if b.vx * out_d < 60.0:
+					b.vx = lerpf(b.vx, out_d * 60.0, minf(1.0, dt * 8.0))
 	for t in post_tips():
 		var spd := Vector2(b.vx, b.vy).length()
 		if _circle_vs_ball(t.x, t.y, t.z, 0.0, 0.0, 0.72):
@@ -715,12 +730,12 @@ func _step_ball(dt: float) -> void:
 				b.x = K.GOAL_D + 8.0 + K.BALL_R
 				b.vx = absf(b.vx) * 0.8
 				b.mode = 0
-				events.append("shield")
+				events.append("shield:%d" % i)
 			if i == 1 and b.x + K.BALL_R > K.W - K.GOAL_D - 8.0 and b.y > K.GOAL_TOP and b.vx > 0.0:
 				b.x = K.W - K.GOAL_D - 8.0 - K.BALL_R
 				b.vx = -absf(b.vx) * 0.8
 				b.mode = 0
-				events.append("shield")
+				events.append("shield:%d" % i)
 
 	# oyuncular
 	for p: SimPlayer in players:
@@ -732,8 +747,11 @@ func _step_ball(dt: float) -> void:
 			if (Vector2(b.x - hh.x, b.y - hh.y).length() < hh.z + K.BALL_R or
 					Vector2(b.x - bb.x, b.y - bb.y).length() < bb.z + K.BALL_R or
 					Vector2(b.x - ll.x, b.y - ll.y).length() < ll.z + K.BALL_R):
+				var blocks := p.kick_t > 0.05 and not p.disabled()
+				if b.mode == 4 and not blocks:
+					continue             # golge topu govdeden gecer
 				b.hit_cd[p.idx] = 0.5
-				if p.kick_t > 0.05 and not p.disabled():
+				if blocks:
 					b.mode = 0
 					b.vx = -b.vx * 0.6
 					b.vy = -400.0
@@ -746,8 +764,20 @@ func _step_ball(dt: float) -> void:
 					p.vy = -380.0
 					p.on_ground = false
 					events.append("fire_hit")
+				elif b.mode == 3:
+					p.stun = 0.7
+					p.vx = 260.0 * (1.0 if b.vx > 0.0 else -1.0)
+					p.vy = -620.0
+					p.on_ground = false
+					events.append("wind_hit:%d" % p.idx)
+				elif b.mode == 5:
+					p.stun = 0.45
+					p.vx = 900.0 * (1.0 if b.vx > 0.0 else -1.0)
+					p.vy = -160.0
+					p.on_ground = false
+					events.append("arrow_hit:%d" % p.idx)
 				else:
-					p.frozen = 2.2
+					p.frozen = 1.9
 					events.append("freeze")
 				continue
 		if b.mode != 0 and b.owner != p.idx:
@@ -864,30 +894,10 @@ func _step_ball(dt: float) -> void:
 		b.x = K.W - K.BALL_R
 		b.vx = -absf(b.vx) * 0.5
 	var sp := Vector2(b.vx, b.vy).length()
-	var lim := K.SUPER_SPEED * 1.05 if b.mode != 0 else K.BALL_MAX
+	var lim: float = K.SHOT_SPEED[b.mode] * 1.12 if b.mode != 0 else K.BALL_MAX
 	if sp > lim:
 		b.vx *= lim / sp
 		b.vy *= lim / sp
-	# doksan
-	if phase == "play" and b.mode == 0 and b.post_cd <= 0.0:
-		for side in 2:
-			var lx := K.GOAL_D if side == 0 else K.W - K.GOAL_D
-			var crossed := (b.px >= lx and lx > b.x) if side == 0 else (b.px <= lx and lx < b.x)
-			if crossed and K.GOAL_TOP < b.y and b.y < K.GOAL_TOP + K.BALL_R + 24.0:
-				var toward := -1.0 if side == 0 else 1.0
-				var spv := b.spin * (1.0 if b.vx * toward > 0.0 else -1.0)
-				var out_p := clampf(0.5 - 0.3 * spv, 0.15, 0.85)
-				b.post_cd = 0.4
-				events.append("post")
-				if rng.randf() < out_p:
-					b.x = lx - toward * (K.BALL_R + 2.0)
-					b.vx = -b.vx * 0.5
-					b.vy = absf(b.vy) * 0.3 + 160.0
-					b.spin = -b.spin * 0.5
-					events.append("doksan_out")
-				else:
-					b.vy = absf(b.vy) * 0.5 + 220.0
-					b.vx *= 0.7
 	if b.post_cd > 0.0:
 		b.post_cd -= dt
 	# gol
@@ -933,7 +943,7 @@ func _collect(kind: String) -> void:
 		"shield":
 			shield[i] = 6.0
 		"freeze":
-			o.frozen = 2.5
+			o.frozen = 1.7
 			events.append("freeze")
 		"gold":
 			p.meter = 100.0
@@ -944,7 +954,10 @@ func _goal(who: int) -> void:
 	var b := ball
 	var sp := int(Vector2(b.vx, b.vy).length())
 	var kind := "super" if b.mode != 0 else last_kind
-	var own := 1 if (last_touch >= 0 and last_touch != who) else 0
+	if b.mode == 0 and b.y < K.GOAL_TOP + K.BALL_R + 30.0 and kind != "bicycle":
+		kind = "doksan"
+	# savunmadan seken gol "kendi kalesine" sayilmaz: golu atan az once topa degdiyse gol onundur
+	var own := 1 if (last_touch >= 0 and last_touch != who and clock - players[who].contact > 1.5) else 0
 	goal_info = "%d:%s:%d:%d" % [who, kind, sp, own]
 	score[who] += 1
 	scorer = who

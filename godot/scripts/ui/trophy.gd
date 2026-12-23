@@ -45,7 +45,8 @@ func _leave() -> void:
 
 
 func paint() -> void:
-	cover(R.tex("m2_bg.jpg"))
+	cover(R.tex("castle_night.jpg"))
+	draw_rect(Rect2(view_l, 0, view_r - view_l, LH), Color(0.03, 0.02, 0.08, 0.35))
 	reg("any", Rect2(view_l, 0, view_r - view_l, LH))
 	for f: Array in fw:
 		var tx := R.tex(f[2])

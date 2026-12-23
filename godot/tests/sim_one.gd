@@ -9,8 +9,8 @@ func _init():
 	while steps < 600:
 		var a0: Array = b0.think(w, dt)
 		var a1: Array = b1.think(w, dt)
-		w.apply_input(0, a0[0], a0[1], a0[2], a0[3], a0[4], null, b0.shoulder, false, dt)
-		w.apply_input(1, a1[0], a1[1], a1[2], a1[3], a1[4], null, b1.shoulder, false, dt)
+		w.apply_input(0, a0[0], a0[1], a0[2], a0[3], a0[4], null, b0.shoulder, b0.lob, dt)
+		w.apply_input(1, a1[0], a1[1], a1[2], a1[3], a1[4], null, b1.shoulder, b1.lob, dt)
 		w.step(dt)
 		w.take_events()
 		steps += 1

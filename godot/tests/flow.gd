@@ -7,7 +7,7 @@ func _initialize():
 func _tap(p: Vector2):
 	for pressed in [true, false]:
 		var e := InputEventScreenTouch.new()
-		e.position = p; e.pressed = pressed; e.index = 0
+		e.position = root.get_final_transform() * p; e.pressed = pressed; e.index = 0
 		Input.parse_input_event(e)
 func _process(d):
 	el += d

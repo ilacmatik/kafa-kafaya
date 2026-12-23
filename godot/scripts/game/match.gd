@@ -13,7 +13,8 @@ const GOAL_LINES := {
 	"bicycle": ["RÖVAŞATA! İNANILMAZ!", "TERS MAKAS! FİLELER!", "BU GOL YILIN GOLÜ!", "HAVADA TAKLA ATTI!"],
 	"smash": ["SMAÇ KAFA! YERE GÖMDÜ!", "YUKARIDAN ÇAKTI!", "KAFAYI GÖMDÜ GİTTİ!", "VOLEYBOL MU OYNUYORUZ?"],
 	"power": ["ŞARJLI FÜZE!", "BEKLEDİ, BEKLEDİ... BAM!", "TAM GÜÇ! FİLE DAYANMADI!", "BU ŞUTA KALE DAYANMAZ!"],
-	"any": ["NASIL ATTIM AMA!", "KALECİ NEREDEYDİ?", "UYUMA, MAÇ VAR!", "TAM DOKSANA!", "BİR DAHA DENE!",
+	"doksan": ["TAM DOKSANA!", "ÖRÜMCEK AĞINI ALDI!", "KALECİ UÇSA YETİŞEMEZ!", "DİREK DİBİ DEĞİL, DOKSAN!"],
+	"any": ["NASIL ATTIM AMA!", "KALECİ NEREDEYDİ?", "UYUMA, MAÇ VAR!", "BİR DAHA DENE!",
 		"ÇOK KOLAY OLDU!", "BU DA MI GOL?", "DERS GİBİ GOL!"],
 }
 const PU_TEXT := {"speed": "HIZ!", "jump": "SÜPER ZIPLAMA!", "shield": "BUZ KALKAN!", "freeze": "DONDURMA!", "gold": "SÜPER DOLDU!"}
@@ -56,6 +57,10 @@ var ip_t := 0.0
 var ip_dt := 1.0 / 60.0
 var net_lost := false
 var pen_view: Node2D
+# --- akicilik: fizik 120 Hz, ekran 60/90/120/144 olabilir -> iki fizik adimi arasi cizimde ara degerlenir
+var prev_pos: Array = []
+var hit_stop := 0.0             # sert vuruslarda cok kisa donma (vurus hissi)
+var fxs: Array = []             # guc gorselleri: {tex, p, life, max, size, kind, flip}
 
 
 ## Penalti nisani icin anlik yon girdisi
@@ -379,7 +384,34 @@ func _held() -> Dictionary:
 var bot0: SimBot = null
 
 
+## Cizimden hemen once konumlari iki fizik adimi arasina tasir; dondurdugu dizi _view_end ile geri yazilir.
+func view_begin() -> Array:
+	var cur := _positions()
+	cur.append(world.ball.ang)
+	if mode == "client" or paused or prev_pos.size() != cur.size():
+		return []
+	var f := Engine.get_physics_interpolation_fraction()
+	var out := []
+	for i in 3:
+		var a := Vector2(prev_pos[i * 2], prev_pos[i * 2 + 1])
+		var c := Vector2(cur[i * 2], cur[i * 2 + 1])
+		var v := c if a.distance_to(c) > 60.0 else a.lerp(c, f)   # isinlanma/santra: ara deger yok
+		out.append_array([v.x, v.y])
+	_apply_positions(out)
+	world.ball.ang = lerpf(prev_pos[6], cur[6], f)
+	return cur
+
+
+func view_end(saved: Array) -> void:
+	if saved.is_empty():
+		return
+	_apply_positions(saved)
+	world.ball.ang = saved[6]
+
+
 func _physics_process(dt: float) -> void:
+	prev_pos = _positions()
+	prev_pos.append(world.ball.ang)
 	if online:
 		_net_physics(dt)
 		return
@@ -396,14 +428,17 @@ func _physics_process(dt: float) -> void:
 		h["d"] = true
 	if bot0 != null:
 		var a0 := bot0.think(world, dt)
-		world.apply_input(0, a0[0], a0[1], a0[2], a0[3], a0[4], null, bot0.shoulder, false, dt)
+		world.apply_input(0, a0[0], a0[1], a0[2], a0[3], a0[4], null, bot0.shoulder, bot0.lob, dt)
 	else:
 		world.apply_input(me, h["l"], h["r"], h["j"], press["k"], press["s"], null, press["o"], h["d"], dt)
 	for k in press:
 		press[k] = false
 	var a := bot.think(world, dt)
-	world.apply_input(1, a[0], a[1], a[2], a[3], a[4], null, bot.shoulder, false, dt)
-	world.step(dt)
+	world.apply_input(1, a[0], a[1], a[2], a[3], a[4], null, bot.shoulder, bot.lob, dt)
+	if hit_stop > 0.0:
+		hit_stop -= dt          # girdi alinir, dunya bir an durur: vurus "oturur"
+	else:
+		world.step(dt)
 	_process_events(world.take_events())
 	shake = maxf(shake, world.take_shake())
 	_update_fx(dt)
@@ -541,10 +576,6 @@ func _process_events(ev: Array) -> void:
 				Game.vibrate(40)
 				_say("DİREK!", Color.WHITE, b.x, b.y - 60.0, 1.0)
 				field.crowd.kick(0.5)
-			"doksan_out":
-				sfx.play("ooh")
-				_say("DİREKTEN DÖNDÜ!", GOLD, K.W / 2.0, 240.0, 1.6)
-				field.crowd.kick(0.8)
 			"whistle":
 				sfx.play("whistle")
 				ref_pose = ["whistle", 1.0]
@@ -561,20 +592,50 @@ func _process_events(ev: Array) -> void:
 				field.crowd.kick(0.6)
 			"shield":
 				sfx.play("shield")
+				if parts_e.size() > 1:
+					var sx := K.GOAL_D + 26.0 if parts_e[1] == "0" else K.W - K.GOAL_D - 26.0
+					add_fx("x_star.png", Vector2(sx, b.y), 170.0, 0.3, "pop")
 			"armed":
 				sfx.play("armed")
-			"super_fire", "super_ice":
-				sfx.play(name)
+			"super_fire", "super_ice", "super_wind", "super_shadow", "super_arrow":
+				sfx.play("super_fire" if name in ["super_fire", "super_arrow"] else "super_ice", 0.0, {"super_wind": 1.25, "super_shadow": 0.7, "super_arrow": 1.35}.get(name, 1.0))
 				Game.vibrate(70)
 				shake = maxf(shake, 0.25)
+				hit_stop = 0.09
 				field.crowd.kick(0.8)
+				var si := int(parts_e[1])
+				var sp0: SimPlayer = world.players[si]
+				var pk := name.substr(6)
+				_say(K.POWERS[pk][0] + "!", K.POWERS[pk][1], sp0.x, sp0.y - 220.0, 1.4)
+				add_fx("x_star.png", Vector2(b.x, b.y), 135.0, 0.2, "pop")
+				if pk == "fire" or pk == "ice":
+					add_fx("x_slash_%s.png" % ("fire" if pk == "fire" else "wind"), Vector2(sp0.x + sp0.dir * 55.0, sp0.y - 70.0), 165.0, 0.28, "slash", sp0.dir < 0)
+				elif pk == "wind":
+					add_fx("x_tornado.png", Vector2(sp0.x - sp0.dir * 10.0, sp0.y - 90.0), 170.0, 0.55, "spin")
+				elif pk == "shadow":
+					add_fx("x_smoke.png", Vector2(sp0.x - sp0.dir * 30.0, sp0.y - 60.0), 150.0, 0.5, "rise")
+			"wind_hit":
+				sfx.play("fire_hit", 0.0, 1.3)
+				field.crowd.kick(0.7)
+				var wp: SimPlayer = world.players[int(parts_e[1])]
+				add_fx("x_tornado.png", Vector2(wp.x, wp.y - 90.0), 230.0, 0.7, "spin")
+			"arrow_hit":
+				sfx.play("fire_hit", 0.0, 1.5)
+				field.crowd.kick(0.7)
+				_burst(Vector2(b.x, b.y), 18, [Color8(120, 245, 120), Color8(220, 255, 180)], 420.0, 0.5, 6.0)
+				add_fx("x_star.png", Vector2(b.x, b.y), 180.0, 0.25, "pop")
 			"fire_hit":
 				sfx.play("fire_hit")
 				field.crowd.kick(0.7)
 				_burst(Vector2(b.x, b.y), 18, [Color8(255, 140, 40), Color8(255, 220, 90)], 380.0, 0.5, 6.0)
+				add_fx("x_ringburst.png", Vector2(b.x, b.y), 210.0, 0.4, "pop")
+				hit_stop = 0.07
 			"block":
 				sfx.play("block")
 				_say("KURTARIŞ!", Color8(120, 230, 255), b.x, b.y - 60.0, 1.2)
+				hit_stop = 0.08
+				Game.vibrate(60)
+				add_fx("x_star.png", Vector2(b.x, b.y), 200.0, 0.3, "pop")
 				field.crowd.kick(0.75)
 			"pop":
 				sfx.play("pop")
@@ -582,13 +643,24 @@ func _process_events(ev: Array) -> void:
 				sfx.play("block", -4.0)
 				if name == "trip":
 					ref_pose = ["card", 1.8]
-			"magnet", "glove", "bolt", "quake":
+			"spirit", "bolt", "quake":
 				sfx.play("armed")
 				var idx := int(parts_e[1])
 				var pw: String = world.players[idx].stats["power"]
 				_say(K.POWERS[pw][0] + "!", K.POWERS[pw][1], world.players[idx].x, world.players[idx].y - 220.0, 1.4)
+				var ap: SimPlayer = world.players[idx]
 				if name == "quake":
 					shake = 0.6
+					Game.vibrate(120)
+					add_fx("x_quake.png", Vector2(ap.x, K.GROUND - 34.0), 300.0, 0.6, "ground")
+					var qo: SimPlayer = world.players[1 - idx]
+					add_fx("x_quake.png", Vector2(qo.x, K.GROUND - 26.0), 200.0, 0.6, "ground")
+				elif name == "bolt":
+					shake = maxf(shake, 0.3)
+					goal_flash = 0.16
+					Game.vibrate(80)
+					add_fx("x_smoke.png", Vector2(float(parts_e[2]), K.GROUND - 70.0), 130.0, 0.4, "rise")
+					add_fx("x_bolt.png", Vector2(ap.x, K.GROUND - 190.0), 230.0, 0.42, "bolt")
 			"wind":
 				_say("RÜZGAR DÖNDÜ!", Color8(170, 220, 255), K.W / 2.0, 200.0, 1.4)
 			"net":
@@ -668,11 +740,22 @@ func _on_goal(pe: PackedStringArray) -> void:
 	var line: String = lines[rng.randi_range(0, lines.size() - 1)]
 	banner = ["GOOOL!", 2.2, P_COLORS[who], line]
 	var gx := K.GOAL_D if who == 1 else K.W - K.GOAL_D
+	add_fx("x_ringburst.png", Vector2(gx, world.ball.y), 330.0, 0.6, "pop")
 	for k in 4:
 		_burst(Vector2(gx, K.GOAL_TOP + 60.0 * k), 22, [GOLD, Color.WHITE, P_COLORS[who], Color8(255, 120, 90)], 520.0, 1.4, 7.0, 500.0, "conf")
 
 
+## Resimli efekt ekle (field_view cizer). kind: pop, slash, spin, rise, ground, bolt
+func add_fx(tex: String, p: Vector2, size: float, life: float, kind: String, flip: bool = false) -> void:
+	fxs.append({"tex": tex, "p": p, "size": size, "life": life, "max": life, "kind": kind, "flip": flip})
+
+
 func _update_fx(dt: float) -> void:
+	for q in fxs:
+		q["life"] -= dt
+	fxs = fxs.filter(func(q): return q["life"] > 0.0)
+	# taraftar sesi heyecanla yukselir
+	sfx.set_excite(field.crowd.excite)
 	shake = maxf(0.0, shake - dt)
 	goal_flash = maxf(0.0, goal_flash - dt)
 	if ripple != null:
@@ -730,6 +813,26 @@ func _button(ci: CanvasItem, r: Rect2, label: String, col: Color) -> void:
 	R.text(ci, label, 40, r.get_center(), Color.WHITE, 5)
 
 
+## Top ekranin ustune ciktiginda nerede oldugunu gosteren ok (telefonda sahanin ustu kesiktir)
+func _draw_ball_marker(ci: CanvasItem, fx: Transform2D, s: float) -> void:
+	if not world.phase in ["play", "golden", "goal"]:
+		return
+	var p: Vector2 = fx * Vector2(world.ball.x, world.ball.y)
+	var top := 100.0 * s
+	if p.y > -K.BALL_R * 0.4 * field.scale.y:
+		return
+	var vp := get_viewport_rect().size
+	# skor tabelasinin altinda kalmasin: ortadaysa tabelanin altina in
+	var y := top + 40.0 * s if absf(p.x - vp.x / 2.0) < 380.0 * s else 100.0 * s
+	var x := clampf(p.x, 40.0 * s, vp.x - 40.0 * s)
+	var far := clampf(-p.y / (260.0 * s), 0.0, 1.0)
+	var r := lerpf(24.0, 16.0, far) * s
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 11 * s, y - r - 3 * s), Vector2(x + 11 * s, y - r - 3 * s), Vector2(x, y - r - 17 * s)]), GOLD)
+	ci.draw_circle(Vector2(x, y), r + 3.0 * s, Color(0.04, 0.05, 0.12, 0.85))
+	ci.draw_arc(Vector2(x, y), r + 3.0 * s, 0, TAU, 40, GOLD, 2.5 * s, true)
+	ci.draw_texture_rect(R.tex("ball.png"), Rect2(x - r, y - r, r * 2.0, r * 2.0), false)
+
+
 func _draw_overlay() -> void:
 	if touchc.editing:
 		return
@@ -739,6 +842,7 @@ func _draw_overlay() -> void:
 	var cx := vp.x / 2.0
 	# saha -> ekran donusumu (yuzen yazilar icin)
 	var fx: Transform2D = field.get_transform()
+	_draw_ball_marker(ci, fx, s)
 	if goal_flash > 0.0:
 		ci.draw_rect(Rect2(Vector2.ZERO, vp), Color(1, 1, 0.85, 0.35 * goal_flash / 0.35))
 	for f in floaters:
@@ -796,7 +900,7 @@ func _draw_intro(ci: CanvasItem, vp: Vector2) -> void:
 		var x := vp.x / 2.0 + d * 330.0 * s + d * 520.0 * s * (1.0 - ease)
 		var bob := sin(t * 3.0 + side) * 3.0 * s
 		R.glow(ci, Vector2(x, 440 * s), 200 * s, Color(0.16, 0.27, 0.55, 0.6) if side == 0 else Color(0.55, 0.16, 0.16, 0.6))
-		Rig.draw(ci, c, Rig.pose_named("idle", t + side), Vector2(x, 560 * s + bob), hh, side == 1)
+		Rig.draw_show(ci, c, "idle", t + side, Vector2(x, 560 * s + bob), hh, side == 1)
 		var plate := Rect2(x - 150 * s, 573 * s, 300 * s, 54 * s)
 		R.panel(ci, plate, Color8(14, 18, 40), 20 * s, P_COLORS[side], 3 * s)
 		R.text(ci, K.DISPLAY_NAMES[c], int(30 * s), plate.get_center(), Color.WHITE, int(3 * s))

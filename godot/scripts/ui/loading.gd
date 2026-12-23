@@ -15,12 +15,16 @@ func _ready() -> void:
 	super._ready()
 	var names := ["m2_bg.jpg", "sel_bg.jpg", "vs_bg.jpg", "vs_emblem.png", "castle_dusk.jpg",
 		"castle_day.jpg", "castle_night.jpg", "crowd_mask_castle.png",
-		"crowd_atlas.png", "crowd_tint.png", "crowd_mask_night.png", "crowd_mask_timsah.png",
+		"crowd_atlas.png", "crowd_tint.png", "pen_bg.jpg", "sb_plaque.png", "ui_parch.png",
+		"x_star.png", "x_ringburst.png", "x_tornado.png", "x_smoke.png", "x_bolt.png", "x_quake.png", "x_spirit.png", "x_iceblock.png",
 		"goal_wood.png", "goal_wood_post.png", "logo.png"]
 	for c in K.CHARACTERS:
 		var rig: String = c["rig"]
 		for part in Rig.def(rig)["pivot"]:
 			names.append("rig/%s/%s.png" % [rig, part])
+		# hareket atlaslari: ilk ziplama/sut aninda takilma olmasin
+		for act in ["idle", "run", "jump", "kick", "special", "celeb", "hurt"]:
+			names.append("anim/%s/%s/atlas.png" % [rig, act])
 	for n in names:
 		var path: String = "res://assets/" + n
 		if ResourceLoader.exists(path):

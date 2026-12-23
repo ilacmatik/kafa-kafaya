@@ -104,11 +104,9 @@ func _draw() -> void:
 		var full := p.meter >= 100.0 or p.armed > 0.0
 		_seg_meter(bar, p.meter / 100.0, col, i == 1, full and int(t * 6) % 2 == 0)
 		var ic := R.tex("pw_%s.png" % pw)
-		if ic == null:
-			ic = R.tex("fx_%s.png" % pw)
 		if ic:
 			var icx := bar.position.x - 18.0 if i == 0 else bar.end.x + 18.0
-			draw_texture_rect(ic, Rect2(icx - 15, bar.get_center().y - 15, 30, 30), false)
+			draw_texture_rect(ic, Rect2(icx - 19, bar.get_center().y - 19, 38, 38), false)
 		if full and m.is_local(i):
 			var msg: String = "SÜPER AKTİF!" if (p.armed > 0.0 or p.magnet_t > 0.0) else K.POWERS[pw][0] + " HAZIR · " + m.super_hint(i)
 			R.text(self, msg, 16, Vector2(bar.get_center().x, bar.end.y + 14), col, 3)

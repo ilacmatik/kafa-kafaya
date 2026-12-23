@@ -16,6 +16,12 @@ const STADIUMS := [
 const ADS := [["ULUDAĞ GAZOZ", Color8(255, 214, 60)], ["MATLI", Color8(255, 120, 90)],
 	["TURKCELL", Color8(255, 205, 40)], ["ÖZDİLEK", Color8(255, 255, 255)],
 	["KÖFTECİ YUSUF", Color8(255, 90, 80)]]
+# super top: [top, iz, isik, iz genisligi, iz kaymasi (topun arkasina), iz acisi]
+const BALL_FX := [[], ["ball_fire.png", "x_slash_fire.png", Color(0.59, 0.27, 0.04), 120.0, 0.16, 0.5],
+	["ball_ice.png", "x_ice.png", Color(0.16, 0.43, 0.63), 190.0, 0.2, 0.0],
+	["ball_wind.png", "x_tornado.png", Color(0.2, 0.42, 0.42), 104.0, 0.0, 0.0],
+	["ball_shadow.png", "x_smoke.png", Color(0.3, 0.08, 0.45), 130.0, 0.35, 0.3],
+	["ball_arrow.png", "x_arrow.png", Color(0.12, 0.5, 0.16), 230.0, 0.12, 0.2]]
 const P_COLORS := [Color8(70, 160, 255), Color8(255, 85, 85)]
 
 var goal_back: Texture2D
@@ -71,7 +77,14 @@ func _draw_bg() -> void:
 	if st.has("wx") and st["wx"].has(m.world.weather):
 		bgname = st["wx"][m.world.weather]
 	# arka plan sahayi asagi/yukari tasarsa bos kalmasin diye biraz genis ciz
-	bg_node.draw_texture_rect(R.tex(bgname), Rect2(-2, -2, K.W + 4, K.H + 4), false)
+	var tx := R.tex(bgname)
+	bg_node.draw_texture_rect(tx, Rect2(-2, -2, K.W + 4, K.H + 4), false)
+	if m.touch_on:
+		# telefonda sahanin altindaki bosluk: cimenin alt kismi aynalanarak devam eder
+		var sh := tx.get_height() * 60.0 / K.H
+		bg_node.draw_set_transform(Vector2(0, 2.0 * K.H), 0.0, Vector2(1, -1))
+		bg_node.draw_texture_rect_region(tx, Rect2(-2, K.H - 60.0, K.W + 4, 60.0), Rect2(0, tx.get_height() - sh, tx.get_width(), sh))
+		bg_node.draw_set_transform(Vector2.ZERO)
 
 
 func glow(p: Vector2, r: float, c: Color) -> void:
@@ -87,7 +100,7 @@ var last_dt := 1.0 / 60.0
 
 
 func _process(dt: float) -> void:
-	last_dt = dt
+	last_dt = 0.0 if (m != null and m.paused) else dt
 	glows.clear()
 	if crowd.fans.size() > 0 and not (m != null and m.paused):
 		crowd.update(dt)
@@ -101,6 +114,7 @@ func _draw() -> void:
 	if m == null or m.world == null:
 		return
 	var w: SimWorld = m.world
+	var saved: Array = m.view_begin()
 	var t: float = m.t
 	var st: Dictionary = STADIUMS[m.stadium]
 	if st["boards"] is String:
@@ -125,6 +139,8 @@ func _draw() -> void:
 	_draw_ball(w.ball, t)
 	_draw_goal_front(w, t)
 	_draw_particles()
+	_draw_fxs()
+	m.view_end(saved)
 	add_layer.queue_redraw()
 
 
@@ -216,14 +232,15 @@ func _draw_goal_front(w: SimWorld, t: float) -> void:
 		if w.glove[i] <= 0.0 or not (w.glove[i] > 1.2 or int(t * 10) % 2 == 0):
 			continue
 		var x := K.GOAL_D + 26.0 if i == 0 else K.W - K.GOAL_D - 26.0
-		var img := R.tex("fx_glove.png")
-		glow(Vector2(x, K.GOAL_TOP + (K.GROUND - K.GOAL_TOP) * 0.5), 120.0, Color(0.24, 0.2, 0.04))
+		var img := R.tex("x_spirit.png")
+		glow(Vector2(x, K.GOAL_TOP + (K.GROUND - K.GOAL_TOP) * 0.5), 150.0, Color(0.05, 0.3, 0.16))
 		if img:
-			var hh := (K.GROUND - K.GOAL_TOP) * 0.92
-			var ww := img.get_width() * hh / img.get_height()
-			var bob := sin(t * 4.0) * 4.0
-			var rr := Rect2(x - ww / 2.0, K.GROUND + 4.0 + bob - hh, ww, hh)
-			R.draw_tex(self, img, rr, i == 1)
+			# yasayan ruh kapisi: iki katman ters yonde dalgalanir
+			var hh := K.GROUND - K.GOAL_TOP + 2.0
+			var ww := 62.0 + 5.0 * sin(t * 5.0)
+			R.draw_tex(self, img, Rect2(x - ww / 2.0, K.GOAL_TOP, ww, hh), i == 1, Color(1, 1, 1, 0.8))
+			ww = 46.0 + 6.0 * sin(t * 7.0 + 1.6)
+			R.draw_tex(self, img, Rect2(x - ww / 2.0, K.GOAL_TOP, ww, hh), i == 0, Color(1, 1, 1, 0.5))
 	# on direk oyuncu/topun onunde; top arkasindayken yari saydam olur (top kaybolmaz)
 	var px := K.GOAL_D - 4.0 - 10.0 * gsx
 	for side in 2:
@@ -391,12 +408,6 @@ func _anim_state(p: SimPlayer, w: SimWorld, i: int) -> String:
 func _draw_player(i: int, p: SimPlayer, w: SimWorld, t: float) -> void:
 	var pr := _player_pose(p, w, i)
 	var pose: String = pr[1]
-	var akey: String = pr[2]
-	var tex: Texture2D = null
-	var f := 1.0
-	if not Rig.has(p.char):
-		tex = R.pose(p.char, pr[0])
-		f = K.BASE_H * p.stats["scale"] / R.pose(p.char, "idle").get_height()
 	var h: float = K.BASE_H * p.stats["scale"]
 	var flip := p.face < 0
 	# geriye kosarken arkasi donuk "ay yuruyusu" olmasin: kostugu yone baksin (sut/kafa aninda yine rakibe doner)
@@ -488,27 +499,19 @@ func _draw_player(i: int, p: SimPlayer, w: SimWorld, t: float) -> void:
 				Anim.draw(self, rname, "idle", ps["an_t"] + i * 0.37, ft, hc, flip, modr, Vector2(sx, sy), rrot)
 		else:
 			Rig.draw(self, p.char, ps["rig"], Vector2(p.x, p.y - bob * 0.3), Rig.fit_h(Rig.rig_of(p.char), hc), flip, modr, Vector2(sx, sy), rrot)
-	else:
-		var size: Vector2 = Vector2(tex.get_width(), tex.get_height()) * f * Vector2(sx, sy)
-		var ax := R.anchor(p.char, akey, 0.40 if pose == "kick" else 0.5)
-		# kafa hizasi: her pozda kafa oyuncunun x konumunda dursun; ayna icin olcek -1
-		var pivot := Vector2(p.x, p.y - bob)
-		var rot := deg_to_rad(tilt * (1.0 if not flip else -1.0)) if tilt != 0.0 else 0.0
-		draw_set_transform(pivot, rot, Vector2(-1.0 if flip else 1.0, 1.0))
-		var rr := Rect2(-size.x * ax, -size.y, size.x, size.y)
-		var modc := Color(0.7, 0.88, 1.0) if p.frozen > 0.0 else Color.WHITE
-		draw_texture_rect(tex, rr, false, modc)
-		draw_set_transform(Vector2.ZERO)
 	if p.frozen > 0.0:
-		var blk := Rect2(p.x - 48, p.y + 4 - (h + 26), 96, h + 26)
-		R.panel(self, blk, Color(0.59, 0.86, 1.0, 0.27), 14, Color8(220, 245, 255), 3)
+		var blk := Rect2(p.x - 74, p.y + 8 - (h + 20), 148, h + 20)
+		draw_texture_rect(R.tex("x_iceblock.png"), blk, false, Color(1, 1, 1, 0.62))
 		R.text(self, "%.1f" % p.frozen, 20, Vector2(p.x, blk.position.y - 14), Color8(110, 220, 255), 3)
 	if p.stun > 0.0:
-		var stars := R.tex("fx_stars.png")
+		var stars := R.tex("x_birds.png")
 		if stars:
-			var sw := 46.0
-			var sh := stars.get_height() * sw / stars.get_width() * 0.45
-			draw_texture_rect(stars, Rect2(p.x - sw / 2 + sin(t * 6.0) * 4.0, p.y - h - 6 - sh / 2, sw, sh), false)
+			var sw := 92.0
+			var sh := stars.get_height() * sw / stars.get_width() * 0.8
+			var fl := cos(t * 5.0)   # basin cevresinde doner
+			draw_set_transform(Vector2(p.x, p.y - h + 4.0), sin(t * 4.0) * 0.08, Vector2(fl if absf(fl) > 0.35 else 0.35 * signf(fl + 0.001), 1.0))
+			draw_texture_rect(stars, Rect2(-sw / 2.0, -sh / 2.0, sw, sh), false)
+			draw_set_transform(Vector2.ZERO)
 	if p.jump_t > 0.0:
 		draw_set_transform(Vector2(p.x, p.y), 0.0, Vector2(1.0, 0.22))
 		draw_arc(Vector2.ZERO, 32.0, 0, TAU, 32, Color8(120, 255, 160), 3.0 / 0.22 * 0.3)
@@ -538,18 +541,23 @@ func _draw_ball(b: SimBall, t: float) -> void:
 	var sp := maxf(1.0, Vector2(b.vx, b.vy).length())
 	var img: Texture2D
 	var d := K.BALL_R * 2.0 + 2.0
-	if b.mode == 1 or b.mode == 2:
+	if b.mode != 0:
 		var dirv := Vector2(-b.vx, -b.vy) / sp
-		glow(Vector2(b.x, b.y), 80.0, Color(0.59, 0.27, 0.04) if b.mode == 1 else Color(0.16, 0.43, 0.63))
-		var trail := R.tex("fx_fire.png" if b.mode == 1 else "fx_ice.png")
+		glow(Vector2(b.x, b.y), 95.0, BALL_FX[b.mode][2])
+		var trail := R.tex(BALL_FX[b.mode][1])
 		if trail:
-			var tw := 150.0
+			var tw: float = BALL_FX[b.mode][3]
 			var th := trail.get_height() * tw / trail.get_width()
-			var c := Vector2(b.x, b.y) + dirv * tw * 0.38
-			draw_set_transform(c, atan2(dirv.y, dirv.x), Vector2.ONE)
-			draw_texture_rect(trail, Rect2(-tw / 2.0, -th / 2.0, tw, th), false)
+			# iz topun gittigi yone bakar; hafif titresim canlilik verir
+			var c := Vector2(b.x, b.y) + dirv * tw * float(BALL_FX[b.mode][4])
+			var ra: float = atan2(-dirv.y, -dirv.x) + float(BALL_FX[b.mode][5])
+			if b.mode == 3:
+				ra = sin(t * 18.0) * 0.12
+			draw_set_transform(c, ra, Vector2(1.0 + 0.06 * sin(t * 40.0), (1.0 + 0.08 * sin(t * 31.0)) * (-1.0 if b.vx < 0.0 and b.mode != 3 else 1.0)))
+			draw_texture_rect(trail, Rect2(-tw / 2.0, -th / 2.0, tw, th), false, Color(1, 1, 1, 0.55 if b.mode == 4 else 0.95))
 			draw_set_transform(Vector2.ZERO)
-		img = R.tex("ball_fire.png" if b.mode == 1 else "ball_ice.png")
+		img = R.tex(BALL_FX[b.mode][0])
+		d *= 1.18
 	else:
 		img = R.tex("ball.png")
 	if b.mode == 0 and sp > 750.0:
@@ -560,6 +568,49 @@ func _draw_ball(b: SimBall, t: float) -> void:
 			draw_texture_rect(img, Rect2(-d / 2, -d / 2, d, d), false, Color(1, 1, 1, jj[1] * k))
 	draw_set_transform(Vector2(b.x, b.y), b.ang, Vector2.ONE)
 	draw_texture_rect(img, Rect2(-d / 2, -d / 2, d, d), false)
+	draw_set_transform(Vector2.ZERO)
+
+
+## Guc gorselleri (match.add_fx)
+func _draw_fxs() -> void:
+	for q: Dictionary in m.fxs:
+		var tx := R.tex(q["tex"])
+		if tx == null:
+			continue
+		var u: float = 1.0 - q["life"] / q["max"]
+		var a := clampf((1.0 - u) * 2.2, 0.0, 1.0)
+		var s: float = q["size"]
+		var hh := tx.get_height() * s / tx.get_width()
+		var p: Vector2 = q["p"]
+		var rot := 0.0
+		var sc := Vector2.ONE
+		match q["kind"]:
+			"pop":
+				a *= 0.85
+				var e := 1.0 - pow(1.0 - u, 3.0)
+				sc = Vector2.ONE * (0.35 + 0.75 * e)
+				rot = u * 0.4
+			"slash":
+				rot = lerpf(-1.1, 0.5, 1.0 - pow(1.0 - u, 2.0))
+				sc = Vector2.ONE * (0.8 + 0.3 * u)
+			"spin":
+				a *= 0.8
+				sc = Vector2(cos(u * 26.0) * 0.15 + 0.95, minf(1.0, u * 5.0))
+				rot = sin(u * 20.0) * 0.08
+				p.y -= 20.0 * u
+			"rise":
+				sc = Vector2.ONE * (0.6 + 0.6 * u)
+				p.y -= 40.0 * u
+			"ground":
+				sc = Vector2(0.6 + 0.5 * minf(1.0, u * 4.0), minf(1.0, u * 6.0))
+			"bolt":
+				a = 1.0 if int(u * 14.0) % 3 != 2 else 0.35
+				a *= clampf((1.0 - u) * 3.0, 0.0, 1.0)
+		if q["flip"]:
+			sc.x = -sc.x
+			rot = -rot
+		draw_set_transform(p, rot, sc)
+		draw_texture_rect(tx, Rect2(-s / 2.0, -hh / 2.0, s, hh), false, Color(1, 1, 1, a))
 	draw_set_transform(Vector2.ZERO)
 
 

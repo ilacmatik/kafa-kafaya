@@ -103,8 +103,8 @@ func on_key(kc: int) -> void:
 
 
 func paint() -> void:
-	cover(R.tex("pm_bg.jpg"))
-	draw_rect(Rect2(view_l, 0, view_r - view_l, LH), Color(0.01, 0.02, 0.07, 0.55))
+	cover(R.tex("bg_village.jpg"))
+	draw_rect(Rect2(view_l, 0, view_r - view_l, LH), Color(0.03, 0.02, 0.05, 0.55))
 	R.text(self, "ARKADAŞINLA OYNA", 52, Vector2(LW / 2.0, 70), GOLD, 6)
 	R.text(self, "Aynı Wi-Fi'de ya da birinin telefonunun hotspot'una bağlıyken", 20, Vector2(LW / 2.0, 118),
 		Color8(210, 222, 245), 3, HORIZONTAL_ALIGNMENT_CENTER, false)
@@ -132,13 +132,13 @@ func _choose() -> void:
 		var rr := r.grow(-6.0 * pk + (4.0 if on else 0.0))
 		if on:
 			R.glow(self, rr.get_center(), 260, Color(1, 0.8, 0.3, 0.25))
-		R.panel(self, rr, Color8(18, 28, 64), 30, GOLD if on else Color(1, 1, 1, 0.5), 3)
+		R.parchment(self, rr)
 		var ic := R.tex("m2_ic_%s.png" % key)
 		if ic:
-			draw_texture_rect(ic, Rect2(rr.get_center().x - 60, rr.position.y + 50, 120, 120), false)
-		R.text(self, "MAÇ KUR" if i == 0 else "MAÇA KATIL", 40, Vector2(rr.get_center().x, rr.position.y + 220), WHITE, 5)
+			draw_texture_rect(ic, Rect2(rr.get_center().x - 62, rr.position.y + 58, 124, 124), false)
+		R.text(self, "MAÇ KUR" if i == 0 else "MAÇA KATIL", 40, Vector2(rr.get_center().x, rr.position.y + 220), Color8(62, 36, 18), 0)
 		R.text(self, "Arkadaşın sana bağlansın" if i == 0 else "Kurulan maçı bul ve katıl", 19,
-			Vector2(rr.get_center().x, rr.position.y + 270), Color8(200, 212, 240), 3, HORIZONTAL_ALIGNMENT_CENTER, false)
+			Vector2(rr.get_center().x, rr.position.y + 266), Color8(96, 62, 34), 0, HORIZONTAL_ALIGNMENT_CENTER, false)
 
 
 func _host() -> void:
