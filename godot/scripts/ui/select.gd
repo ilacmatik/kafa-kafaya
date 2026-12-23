@@ -57,19 +57,19 @@ func _send_cfg() -> void:
 func _on_msg(d: Dictionary) -> void:
 	match d.get("t", ""):
 		"pick":
-			pick[1 - me] = int(d["c"])
-			rdy[1 - me] = bool(d["r"])
+			pick[1 - me] = Net.safe_char(d.get("c"))
+			rdy[1 - me] = d.get("r", false) == true
 			if me == 0:
 				_maybe_start()
 		"cfg":
-			Game.duration = float(d["dur"])
-			Game.stadium = int(d["stad"])
-			Game.weather = str(d["wx"])
+			Game.duration = Net.safe_dur(d.get("dur"))
+			Game.stadium = Net.safe_idx(d.get("stad"), Game.STADIUM_NAMES.size())
+			Game.weather = str(d.get("wx", "clear"))
 		"start":
-			Game.chars = [int(d["c0"]), int(d["c1"])]
-			Game.duration = float(d["dur"])
-			Game.stadium = int(d["stad"])
-			Game.weather_now = str(d["wx"])
+			Game.chars = [Net.safe_char(d.get("c0")), Net.safe_char(d.get("c1"))]
+			Game.duration = Net.safe_dur(d.get("dur"))
+			Game.stadium = Net.safe_idx(d.get("stad"), Game.STADIUM_NAMES.size())
+			Game.weather_now = str(d.get("wx", "clear"))
 			Game.go("res://scenes/match.tscn")
 
 

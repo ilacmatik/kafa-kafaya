@@ -59,6 +59,7 @@ var net_lost := false
 var pen_view: Node2D
 # --- akicilik: fizik 120 Hz, ekran 60/90/120/144 olabilir -> iki fizik adimi arasi cizimde ara degerlenir
 var prev_pos: Array = []
+var ball_trail: Array[Vector2] = []
 var hit_stop := 0.0             # sert vuruslarda cok kisa donma (vurus hissi)
 var fxs: Array = []             # guc gorselleri: {tex, p, life, max, size, kind, flip}
 
@@ -174,10 +175,10 @@ func _on_net_msg(d: Dictionary) -> void:
 			if mode == "host":
 				_online_rematch()
 		"start":
-			Game.chars = [int(d["c0"]), int(d["c1"])]
-			Game.duration = float(d["dur"])
-			Game.stadium = int(d["stad"])
-			Game.weather_now = str(d["wx"])
+			Game.chars = [Net.safe_char(d.get("c0")), Net.safe_char(d.get("c1"))]
+			Game.duration = Net.safe_dur(d.get("dur"))
+			Game.stadium = Net.safe_idx(d.get("stad"), Game.STADIUM_NAMES.size())
+			Game.weather_now = str(d.get("wx", "clear"))
 			Game.go("res://scenes/match.tscn")
 
 
@@ -547,6 +548,8 @@ func _process_events(ev: Array) -> void:
 	for e in ev:
 		var parts_e: PackedStringArray = String(e).split(":")
 		var name := parts_e[0]
+		if (name.begins_with("super_") or name in ["spirit", "bolt", "quake"]) and parts_e.size() > 1 and int(parts_e[1]) == me:
+			my_supers += 1
 		match name:
 			"kick":
 				sfx.play("kick")
@@ -706,6 +709,7 @@ func _process_events(ev: Array) -> void:
 
 
 var rewarded := false
+var my_supers := 0
 
 
 func _give_reward() -> void:
@@ -714,8 +718,35 @@ func _give_reward() -> void:
 	rewarded = true
 	var res := 0 if world.winner == 2 else (1 if world.winner == me else -1)
 	Game.add_result(res, int(world.score[me]))
+	var won := 1 if res == 1 else 0
+	var st: Dictionary = world.stats
+	Game.count_match({"matches": 1, "wins": won, "goals": world.score[me], "heads": st["heads"][me], "saves": st["saves"][me],
+		"shots": st["shots"][me], "supers": my_supers,
+		"hard_wins": won if mode in ["bot", "cup"] and Game.m_level() == 2 else 0,
+		"big_wins": won if world.score[me] - world.score[1 - me] >= 2 else 0})
 	if mode == "cup":
 		Game.cup_result = world.winner == me
+
+
+## Golu ben attiysam carsida secili gol efekti, rakip attiysa klasik konfeti
+func _goal_fx(who: int, gx: float) -> void:
+	var p := Vector2(gx, world.ball.y)
+	match Game.equip["goal"] if who == me else "burst":
+		"blast":
+			add_fx("x_blast.png", Vector2(gx, K.GROUND - 90.0), 330.0, 0.9, "ground")
+		"bolt":
+			for k in 3:
+				add_fx("x_bolt.png", Vector2(gx + (k - 1) * 90.0, K.GROUND - 190.0), 230.0, 0.5 + 0.25 * k, "bolt")
+		"tornado":
+			add_fx("x_tornado.png", Vector2(gx, K.GROUND - 150.0), 300.0, 1.3, "spin")
+		"smoke":
+			for k in 3:
+				add_fx("x_smoke.png", Vector2(gx + (k - 1) * 70.0, K.GROUND - 80.0 - 40.0 * k), 220.0, 0.9 + 0.2 * k, "rise")
+		"fireworks":
+			for k in 5:
+				add_fx("fx_fw_%s.png" % ["gold", "red", "blue"][k % 3], Vector2(K.W * (0.2 + 0.15 * k), rng.randf_range(230.0, 380.0)), 230.0, 0.7 + 0.25 * k, "pop")
+		_:
+			add_fx("x_ringburst.png", p, 330.0, 0.6, "pop")
 
 
 func _on_goal(pe: PackedStringArray) -> void:
@@ -740,7 +771,7 @@ func _on_goal(pe: PackedStringArray) -> void:
 	var line: String = lines[rng.randi_range(0, lines.size() - 1)]
 	banner = ["GOOOL!", 2.2, P_COLORS[who], line]
 	var gx := K.GOAL_D if who == 1 else K.W - K.GOAL_D
-	add_fx("x_ringburst.png", Vector2(gx, world.ball.y), 330.0, 0.6, "pop")
+	_goal_fx(who, gx)
 	for k in 4:
 		_burst(Vector2(gx, K.GOAL_TOP + 60.0 * k), 22, [GOLD, Color.WHITE, P_COLORS[who], Color8(255, 120, 90)], 520.0, 1.4, 7.0, 500.0, "conf")
 
@@ -778,6 +809,14 @@ func _update_fx(dt: float) -> void:
 		banner[1] -= dt
 		if banner[1] <= 0.0:
 			banner = null
+	# top izi: son konumlar (carsida secilen renk)
+	if Game.equip["trail"] != "none" and not paused:
+		var bp := Vector2(world.ball.x, world.ball.y)
+		if ball_trail.size() > 0 and ball_trail[0].distance_to(bp) > 120.0:
+			ball_trail.clear()
+		ball_trail.push_front(bp)
+		if ball_trail.size() > 34:
+			ball_trail.pop_back()
 	# hakem topu uzaktan takip eder
 	var tx := K.W / 2.0 + 60.0 if world.phase == "ready" else clampf(world.ball.x, 160.0, K.W - 160.0)
 	ref_x += (tx - ref_x) * minf(1.0, dt * 1.2)
@@ -830,7 +869,7 @@ func _draw_ball_marker(ci: CanvasItem, fx: Transform2D, s: float) -> void:
 	ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 11 * s, y - r - 3 * s), Vector2(x + 11 * s, y - r - 3 * s), Vector2(x, y - r - 17 * s)]), GOLD)
 	ci.draw_circle(Vector2(x, y), r + 3.0 * s, Color(0.04, 0.05, 0.12, 0.85))
 	ci.draw_arc(Vector2(x, y), r + 3.0 * s, 0, TAU, 40, GOLD, 2.5 * s, true)
-	ci.draw_texture_rect(R.tex("ball.png"), Rect2(x - r, y - r, r * 2.0, r * 2.0), false)
+	ci.draw_texture_rect(R.tex(Game.item("ball", Game.equip["ball"])[3]), Rect2(x - r, y - r, r * 2.0, r * 2.0), false)
 
 
 func _draw_overlay() -> void:

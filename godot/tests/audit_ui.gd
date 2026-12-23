@@ -23,6 +23,7 @@ func _process(d):
 		var m = current_scene
 		m.world.score = [2, 1]; m.world._end(); st = 2; el = 0
 	elif st == 2 and el > 2.0:
+		print("GOREV sayaclari: ", G.daily["n"])
 		var m = current_scene
 		var r: Rect2 = m._btn_rect(0, 2)
 		m.set_meta("eski", 1)

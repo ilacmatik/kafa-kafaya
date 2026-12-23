@@ -79,6 +79,13 @@ func _draw_bg() -> void:
 	# arka plan sahayi asagi/yukari tasarsa bos kalmasin diye biraz genis ciz
 	var tx := R.tex(bgname)
 	bg_node.draw_texture_rect(tx, Rect2(-2, -2, K.W + 4, K.H + 4), false)
+	if not m.touch_on:
+		# bilgisayarda genis pencere: yanlar siyah kalmasin, sahne aynalanarak devam eder
+		for sx in [0.0, 2.0 * K.W]:
+			bg_node.draw_set_transform(Vector2(sx, 0), 0.0, Vector2(-1, 1))
+			bg_node.draw_texture_rect(tx, Rect2(0, -2, K.W, K.H + 4), false, Color(0.62, 0.62, 0.68))
+		bg_node.draw_set_transform(Vector2.ZERO)
+		bg_node.draw_texture_rect(tx, Rect2(-2, -2, K.W + 4, K.H + 4), false)
 	if m.touch_on:
 		# telefonda sahanin altindaki bosluk: cimenin alt kismi aynalanarak devam eder
 		var sh := tx.get_height() * 60.0 / K.H
@@ -537,6 +544,24 @@ func _draw_player(i: int, p: SimPlayer, w: SimWorld, t: float) -> void:
 		R.text(self, label, 13, Vector2(p.x, ty), Color.WHITE, 2, HORIZONTAL_ALIGNMENT_CENTER, false)
 
 
+## Carsidaki top izi: incelen, solan serit
+func _draw_trail(b: SimBall, sp: float) -> void:
+	var tr: Array = m.ball_trail
+	if Game.equip["trail"] == "none" or tr.size() < 3 or sp < 160.0:
+		return
+	var base: Color = Game.TRAILS[Game.equip["trail"]]
+	var vis := clampf((sp - 160.0) / 400.0, 0.0, 1.0)
+	var prev := Vector2(b.x, b.y)
+	for i in range(1, tr.size()):
+		var u := 1.0 - float(i) / tr.size()
+		var c := base
+		if Game.equip["trail"] == "rainbow":
+			c = Color.from_hsv(fposmod(float(i) / 30.0 - m.t * 0.8, 1.0), 0.75, 1.0)
+		c.a = 0.55 * u * vis
+		draw_line(prev, tr[i], c, K.BALL_R * 1.5 * u + 1.0)
+		prev = tr[i]
+
+
 func _draw_ball(b: SimBall, t: float) -> void:
 	var sp := maxf(1.0, Vector2(b.vx, b.vy).length())
 	var img: Texture2D
@@ -559,7 +584,8 @@ func _draw_ball(b: SimBall, t: float) -> void:
 		img = R.tex(BALL_FX[b.mode][0])
 		d *= 1.18
 	else:
-		img = R.tex("ball.png")
+		img = R.tex(Game.item("ball", Game.equip["ball"])[3])
+		_draw_trail(b, sp)
 	if b.mode == 0 and sp > 750.0:
 		var k := minf(1.0, (sp - 750.0) / 700.0)
 		for jj in [[3, 0.2], [2, 0.31], [1, 0.47]]:

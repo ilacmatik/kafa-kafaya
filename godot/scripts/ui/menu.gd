@@ -2,12 +2,14 @@
 extends UIScreen
 
 const BIG := ["bot", "online", "cup"]
-const SMALL := ["settings", "exit"]
+const SMALL := ["shop", "quests", "settings", "exit"]
 const INFO := {
 	"bot": ["BİLGİSAYARA KARŞI", "Bilgisayara karşı tek maç oyna. Zorluğu sen seç.", "bot"],
 	"online": ["ARKADAŞINLA", "Aynı Wi-Fi'de ya da hotspot ile arkadaşına karşı oyna.", "2p"],
 	"cup": ["KUPA YOLU", "5 maçlık kupa yolunu tamamla, kupayı kaldır.", "cup"],
 	"keys": ["KONTROLLER", "Tuşlar, özel hareketler ve süper güçler.", "keys"],
+	"shop": ["ÇARŞI", "Altınlarınla yeni top, iz ve gol efekti al.", "coin"],
+	"quests": ["GÖREVLER", "Günlük görevleri bitir, hediyeni al.", "join"],
 	"settings": ["AYARLAR", "Ses, titreşim, kare hızı, kontroller ve istatistikler.", "keys"],
 	"exit": ["ÇIKIŞ", "Oyundan çık.", "exit"],
 }
@@ -23,6 +25,7 @@ var rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	super._ready()
 	rng.randomize()
+	Game.refresh_daily()
 	_new_pair()
 	focus = "bot"
 	for i in 26:
@@ -100,6 +103,9 @@ func _go(name: String) -> void:
 		"keys":
 			play("click")
 			help_open = true
+		"shop", "quests":
+			play("click")
+			Game.go("res://scenes/%s.tscn" % name)
 		"settings":
 			play("click")
 			Game.go("res://scenes/settings.tscn")
@@ -124,7 +130,7 @@ func paint() -> void:
 		_big_button(k, Rect2(58, y, 430.0 if i == 0 else 410.0, h), i == 0)
 		y += h + 16.0
 	for i in SMALL.size():
-		_round_button(SMALL[i], Vector2(100 + i * 128, 500))
+		_round_button(SMALL[i], Vector2(100 + i * 112, 500))
 	R.text(self, INFO.get(focus, ["", ""])[1], 18, Vector2(60, 668), Color8(225, 232, 245), 3, HORIZONTAL_ALIGNMENT_LEFT, false)
 	R.text(self, VERSION, 12, Vector2(view_r - 14, LH - 14), Color8(150, 165, 200), 2, HORIZONTAL_ALIGNMENT_RIGHT, false)
 	_profile_bar()
@@ -191,6 +197,11 @@ func _round_button(key: String, c: Vector2) -> void:
 	var ic := R.tex("m2_ic_%s.png" % INFO[key][2])
 	if ic:
 		draw_texture_rect(ic, Rect2(c - Vector2(20, 20), Vector2(40, 40)), false)
+	if key == "quests" and Game.waiting() > 0:
+		var bp := c + Vector2(30, -30 - absf(sin(t * 4.0)) * 4.0)
+		draw_circle(bp, 15, WHITE)
+		draw_circle(bp, 13, Color8(220, 45, 40))
+		R.text(self, str(Game.waiting()), 17, bp, WHITE, 0)
 	R.text(self, INFO[key][0], 15, c + Vector2(0, 56), GOLD if on else Color8(215, 222, 240), 3)
 
 

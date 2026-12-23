@@ -172,6 +172,19 @@ func _on_peer_disconnected(_id: int) -> void:
 		left.emit("Rakip ayrıldı")
 
 
+# ---------------------------------------------------------------- gelen veriyi dogrula (bozuk paket oyunu cokertmesin)
+static func safe_idx(v, n: int) -> int:
+	return clampi(int(v), 0, n - 1) if v is int or v is float else 0
+
+
+static func safe_char(v) -> int:
+	return safe_idx(v, K.CHARACTERS.size())
+
+
+static func safe_dur(v) -> float:
+	return float(v) if (v is float or v is int) and float(v) in [40.0, 60.0, 90.0] else 40.0
+
+
 # ---------------------------------------------------------------- gonderme
 func send(d: Dictionary) -> void:
 	if connected:

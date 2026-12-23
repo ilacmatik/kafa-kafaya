@@ -134,7 +134,7 @@ func _draw() -> void:
 		elif out == 0 and t_shot > 0.42:
 			bp.y = tp.y + 10.0 * sin((t_shot - 0.42) * 12.0) * exp(-(t_shot - 0.42) * 4.0)
 	var shooting := shot != null
-	var ball := R.tex("ball.png")
+	var ball := R.tex(Game.item("ball", Game.equip["ball"])[3])
 	if ball and (not shooting or t_shot > 0.06):
 		var br := 26.0 * 1.5 * bs
 		draw_set_transform(bp, t_shot * 15.0, Vector2.ONE)
